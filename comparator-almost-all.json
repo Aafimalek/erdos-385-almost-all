@@ -1,0 +1,9 @@
+{
+  "challenge_module": "Palomar.AlmostAll.Challenge",
+  "solution_module": "Palomar.AlmostAll.Solution",
+  "theorem_names": [
+    "Erdos385.erdos_385.variants.almost_all",
+    "Erdos385.almost_all_of_tendsto_div_log"
+  ],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

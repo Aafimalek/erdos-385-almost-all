@@ -1,0 +1,16 @@
+name = "Erdos430"
+defaultTargets = ["Erdos430", "Palomar"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "Erdos430"
+roots = ["Erdos430", "Erdos430Density"]
+globs = ["Erdos430", "Erdos430Density", "Erdos430Sqrt.+"]
+
+[[lean_lib]]
+name = "Palomar"
+globs = ["Palomar.+"]

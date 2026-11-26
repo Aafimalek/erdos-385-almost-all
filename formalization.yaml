@@ -1,0 +1,214 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Erdős Problem 385 for almost all n"
+  description: >-
+    Let F(n) be the largest value of m + p(m) over composite m < n, where p(m) is the least
+    prime factor of m. Erdős, Eggleton and Selfridge asked whether F(n) > n for all
+    sufficiently large n, whether F(n) - n tends to infinity, and whether perhaps always
+    F(n) >= n + (1 - o(1)) sqrt(n) (Erdős Problem 385; Problem 430 is equivalent to the first
+    question). All three questions are open. This project proves in Lean 4 that the first two
+    have a positive answer for almost all n: for every fixed T, the integers n with
+    F(n) <= n + T have natural density zero, and more generally F(n) <= n + T(X) holds for only
+    o(X) integers n < X whenever T(X) / log X tends to 0. It also proves, assuming three
+    classical results of analytic number theory that are not in Mathlib (the Montgomery-Vaughan
+    mean value theorem for Dirichlet polynomials, the prime number theorem with error
+    O(x / (log x)^10) for Chebyshev's theta function, and a bound for the prime sums
+    sum p^(-1-it) over p near sqrt(Y) that follows from the Vinogradov-Korobov zero-free
+    region), that for every eps > 0 the integers n with F(n) < n + (1 - eps) sqrt(n) have
+    natural density zero. Since F(n) < n + sqrt(n) always, this gives
+    F(n) = n + (1 - o(1)) sqrt(n) for almost all n, conditionally on those three results. The
+    statements use the definitions of the Formal Conjectures repository verbatim.
+  authors:
+    - "Aafi Khan Malek"
+  responsible_maintainers:
+    - "Aafi Khan Malek"
+  license: "MIT"
+
+sources:
+  - title: "Almost-all results for Erdős Problems 385 and 430 (research note accompanying this formalization)"
+    authors:
+      - "Aafi Khan Malek"
+    id: "https://github.com/Aafimalek/novel-discoveries/blob/main/erdos-385-430/paper/erdos-385-430.pdf"
+    type: "original-proof"
+    location: "Theorems 4 and 5"
+    relationship: "other"
+    note: >-
+      The informal proofs of the formalized results are first presented in this note, which
+      has not been refereed. The Lean development follows its arguments: a second-moment bound
+      for reduced residues in an interval for the unconditional results (Theorem 4), and a
+      Fourier and mean-square argument with Dirichlet polynomials for the conditional sqrt(n)
+      result (Theorem 5).
+    author_endorsement: "participated"
+  - title: "Erdős Problem #385"
+    id: "https://www.erdosproblems.com/385"
+    type: "web discussion"
+    contributors:
+      - name: "Paul Erdős"
+        role: "problem-proposer"
+      - name: "Roger B. Eggleton"
+        role: "problem-proposer"
+      - name: "John L. Selfridge"
+        role: "problem-proposer"
+      - name: "Thomas F. Bloom"
+        role: "maintainer of erdosproblems.com"
+    relationship: "background"
+    note: "Source of the three questions. The site lists the problem as open."
+  - title: "Erdős Problem #430"
+    id: "https://www.erdosproblems.com/430"
+    type: "web discussion"
+    relationship: "background"
+    note: "Equivalent to the first question of Problem 385."
+  - title: "Erdős problem #385, the parity problem, and Siegel zeroes"
+    authors:
+      - "Terence Tao"
+    id: "https://terrytao.wordpress.com/2024/08/19/erdos-problem-385-the-parity-problem-and-siegel-zeroes/"
+    type: "web discussion"
+    relationship: "background"
+    note: >-
+      Explains why the question for every large n appears to require progress on the parity
+      problem, and remarks that an almost-all version should be within reach.
+  - title: "Hilbert's inequality"
+    authors:
+      - "Hugh L. Montgomery"
+      - "Robert C. Vaughan"
+    id: "J. London Math. Soc. (2) 8 (1974), 73-82"
+    type: "paper"
+    relationship: "background"
+    note: "The mean value theorem for Dirichlet polynomials assumed as the hypothesis hMV."
+  - title: "Multiplicative Number Theory, 3rd edition"
+    authors:
+      - "Harold Davenport"
+    id: "Graduate Texts in Mathematics 74, Springer (2000)"
+    type: "book"
+    location: "Chapters 17 and 18"
+    relationship: "background"
+    note: "Prime number theorem with error term (hypothesis hθ) and the truncated explicit formula."
+  - title: "The Theory of the Riemann Zeta-Function, 2nd edition"
+    authors:
+      - "E. C. Titchmarsh"
+    id: "Oxford University Press (1986)"
+    type: "book"
+    location: "Chapter 6"
+    relationship: "background"
+    note: "Vinogradov-Korobov zero-free region, from which the hypothesis hPS follows."
+  - title: "Rough numbers between consecutive primes"
+    authors:
+      - "Ayla Gafni"
+      - "Terence Tao"
+    id: "arXiv:2508.06463"
+    type: "paper"
+    relationship: "background"
+    note: >-
+      A related almost-all result about rough numbers in prime gaps. It concerns a different
+      question of Erdős and does not imply the statements formalized here.
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/385.lean"
+    relationship: "other"
+    note: >-
+      Formal statements of Problem 385. The definitions F, Nat.Composite, Set.partialDensity
+      and Set.HasDensity are copied verbatim from Formal Conjectures, and the theorems
+      erdos_385.variants.almost_all and erdos_385.variants.lb_almost_all_of_classical are
+      proposed there as new variants.
+
+classification:
+  arxiv:
+    - "math.NT"
+  msc2020:
+    - "11N25"
+    - "11N05"
+    - "11N35"
+    - "11N36"
+
+status:
+  scope: >-
+    Complete for the stated theorems. The sqrt(n) theorem is conditional on three stated
+    hypotheses (classical theorems not in Mathlib); the two density theorems are unconditional.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "Erdos385.erdos_385.variants.almost_all"
+      file: "Palomar/AlmostAll/Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator-almost-all.json"
+    - declaration: "Erdos385.almost_all_of_tendsto_div_log"
+      file: "Palomar/AlmostAll/Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator-almost-all.json"
+    - declaration: "Erdos385.erdos_385.variants.lb_almost_all_of_classical"
+      file: "Palomar/SqrtAlmostAll/Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator-sqrt-almost-all.json"
+      literature_dependencies:
+        - statement: "Mean value theorem for Dirichlet polynomials (hypothesis hMV, weak form)"
+          source: "Hilbert's inequality"
+        - statement: "Prime number theorem with error O(x / (log x)^10) for Chebyshev's theta (hypothesis hθ)"
+          source: "Multiplicative Number Theory, 3rd edition"
+        - statement: "Bound for prime sums near sqrt(Y) on the line Re s = 1 (hypothesis hPS)"
+          source: "The Theory of the Riemann Zeta-Function, 2nd edition"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "claude-opus-5-5"
+      framework: "Claude Code"
+      tool_setup: >-
+        Claude Code agent with Lean 4.36 and Mathlib v4.36.0 in WSL, Lake builds, and Comparator
+        (lake comparator) for the Challenge/Solution checks. The author directed the work.
+      prompting_notes: >-
+        The agent searched the literature, found the proofs written in the research note,
+        wrote the Lean development, and checked the hypotheses against the cited theorems.
+    - method: "agent"
+      framework: "OpenAI Codex"
+      prompting_notes: "Used in earlier sessions of the same research project."
+  notes: >-
+    The work is AI-assisted. Every proof is checked by the Lean kernel, and Comparator checks
+    that each Solution declaration proves the corresponding Challenge statement.
+
+fidelity:
+  divergences: >-
+    The sqrt(n) theorem takes three hypotheses. hMV is a weak form of the Montgomery-Vaughan
+    theorem (an inequality with an unspecified constant). hθ is weaker than the de la Vallée
+    Poussin error term. hPS is weaker than the bound derived in the note (Lemma 8), which has
+    exp(-c (log Y)^(1/3) (log log Y)^(-1/3)) in place of (log Y)^(-5). The Lean proof gives
+    density zero, not the rate O(X / (log X)^A) stated in the note. As in Formal Conjectures,
+    F(n) = 0 when there is no composite m < n.
+
+review:
+  status: "agent-reviewed"
+  reviewers: []
+  notes: >-
+    Proofs are checked by the Lean kernel and by Comparator against the Challenge statements.
+    The statements, and the correspondence between the three hypotheses and the cited
+    theorems, were cross-checked with AI assistance.
+
+alignment:
+  namespace: "Erdos385"
+  statements:
+    - source: "Note, Theorem 4 (fixed T)"
+      lean: "Erdos385.erdos_385.variants.almost_all"
+      module: "Palomar.AlmostAll.Challenge"
+      status: "proved"
+    - source: "Note, Theorem 4 (T(X) = o(log X))"
+      lean: "Erdos385.almost_all_of_tendsto_div_log"
+      module: "Palomar.AlmostAll.Challenge"
+      status: "proved"
+    - source: "Note, Theorem 5"
+      lean: "Erdos385.erdos_385.variants.lb_almost_all_of_classical"
+      module: "Palomar.SqrtAlmostAll.Challenge"
+      status: "proved, conditional on hMV, hθ and hPS"
+      note: "Density zero only; the note's rate is not formalized."
+
+acknowledgements: >-
+  Built on Mathlib. The definitions used in the statements come from the Formal Conjectures
+  repository (google-deepmind/formal-conjectures).

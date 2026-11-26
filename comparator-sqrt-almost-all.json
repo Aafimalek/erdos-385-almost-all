@@ -1,0 +1,8 @@
+{
+  "challenge_module": "Palomar.SqrtAlmostAll.Challenge",
+  "solution_module": "Palomar.SqrtAlmostAll.Solution",
+  "theorem_names": [
+    "Erdos385.erdos_385.variants.lb_almost_all_of_classical"
+  ],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}
