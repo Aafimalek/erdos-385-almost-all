@@ -14,3 +14,9 @@ globs = ["Erdos430", "Erdos430Density", "Erdos430Sqrt.+"]
 [[lean_lib]]
 name = "Palomar"
 globs = ["Palomar.+"]
+
+[[lean_lib]]
+name = "Erdos385AnalyticInputs"
+srcDir = "research/montgomery-vaughan"
+roots = ["Expdb", "Erdos385MontgomeryVaughan", "SqrtTwoInputs"]
+globs = ["Expdb.+", "Erdos385MontgomeryVaughan", "SqrtTwoInputs"]
