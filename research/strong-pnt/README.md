@@ -1,9 +1,16 @@
 # Square-root scale for almost all integers: one remaining input
 
 `SqrtOneInput.lean` composes the checked two-input theorem with the strong prime
-number theorem, leaving only `Erdos430Sqrt.PrimeMiddleHyp`. The conclusion
+number theorem, leaving only `Erdos430Sqrt.PrimeHighBandHyp`. The conclusion
 remains a density-zero bound for exceptions, not a pointwise solution to
 Erdős #385 or #430.
+
+`PrimeAbel.lean` supplies a quantitative Abel summation estimate, and
+`PrimeBandReduction.lean` applies it to the exact integer interval of the
+Erdős prime polynomial. The lower band
+`(log Y)^3 ≤ |w| ≤ (log Y)^6` follows from the strong prime number theorem.
+The unformalized input is the bound of size `O((log Y)^-4)` for
+`(log Y)^6 < |w| ≤ (log Y)^2 / θs ε Y`.
 
 ## Reproduce
 
@@ -16,8 +23,8 @@ lake env python3 research/strong-pnt/check.py
 ```
 
 The script downloads and checksum-checks the two pinned upstream archives,
-builds only the import closure of `StrongPNT` against the repository's pinned
-Mathlib, then checks the local theorem and asserts its exact axiom list. It writes
+builds the local Abel reduction and the import closure of `StrongPNT`
+against the repository's pinned Mathlib, then checks the local theorem and asserts its exact axiom list. It writes
 upstream build artifacts to a temporary directory, not the repository.
 The final declaration uses only `propext`, `Classical.choice`, and `Quot.sound`.
 

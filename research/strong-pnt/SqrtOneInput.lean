@@ -3,6 +3,7 @@ module
 public import PrimeNumberTheoremAnd.StrongPNT
 public import ThetaFromStrongPsi
 public import SqrtTwoInputs
+public import PrimeBandReduction
 
 @[expose] public section
 
@@ -16,6 +17,14 @@ theorem erdos_385.variants.lb_almost_all_of_middle_band
   erdos_385.variants.lb_almost_all_of_theta_and_middle_band
     (Erdos430Sqrt.thetaHyp_of_strongPsi StrongPNT) hPS ε hε
 
+/-- The logarithmic-frequency portion is proved from StrongPNT. The only
+remaining input is the higher part of the middle Fourier band. -/
+theorem erdos_385.variants.lb_almost_all_of_high_band
+    (hH : Erdos430Sqrt.PrimeHighBandHyp) (ε : ℝ) (hε : 0 < ε) :
+    {n : ℕ | (F n : ℝ) < n + (1 - ε) * √n}.HasDensity 0 :=
+  erdos_385.variants.lb_almost_all_of_theta_and_high_band
+    (Erdos430Sqrt.thetaHyp_of_strongPsi StrongPNT) hH ε hε
+
 end Erdos385
 
 /-- info: 'StrongPNT' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -24,3 +33,7 @@ end Erdos385
 /-- info: 'Erdos385.erdos_385.variants.lb_almost_all_of_middle_band' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Erdos385.erdos_385.variants.lb_almost_all_of_middle_band
+
+/-- info: 'Erdos385.erdos_385.variants.lb_almost_all_of_high_band' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Erdos385.erdos_385.variants.lb_almost_all_of_high_band
