@@ -1,0 +1,28 @@
+# Square-root scale for almost all integers: one remaining input
+
+`SqrtOneInput.lean` composes the checked two-input theorem with the strong prime
+number theorem, leaving only `Erdos430Sqrt.PrimeMiddleHyp`. The conclusion
+remains a density-zero bound for exceptions, not a pointwise solution to
+Erdős #385 or #430.
+
+## Reproduce
+
+From the repository root (Lean via the pinned `lean-toolchain`, Python 3.12+
+and network access to GitHub needed):
+
+```sh
+lake build +SqrtTwoInputs +ThetaFromStrongPsi
+lake env python3 research/strong-pnt/check.py
+```
+
+The script downloads and checksum-checks the two pinned upstream archives,
+builds only the import closure of `StrongPNT` against the repository's pinned
+Mathlib, then checks the local theorem and asserts its exact axiom list. It writes
+upstream build artifacts to a temporary directory, not the repository.
+The final declaration uses only `propext`, `Classical.choice`, and `Quot.sound`.
+
+## Prior work
+
+- [PrimeNumberTheoremAnd, pinned StrongPNT source](https://github.com/AlexKontorovich/PrimeNumberTheoremAnd/blob/471f10c8164d59ed782680c5cd5d884e632e43c9/PrimeNumberTheoremAnd/StrongPNT.lean), Apache-2.0.
+- [Lean Architect, pinned dependency](https://github.com/YaelDillies/lean-architect/tree/b471dd8ff6d67365584217c059b8cd138b555ab6).
+- The preceding [Expdb mean-value integration](../montgomery-vaughan).

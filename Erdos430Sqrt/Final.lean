@@ -129,23 +129,73 @@ theorem eventually_conditions {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) {Cθ :
     calc 1 * 16 = ε * (16 / ε) := by field_simp
       _ ≤ ε * √Y := this
 
+/-- Only the eventual estimate on the exact middle Fourier band is used.
+Both the constant and the starting point may depend on `ε`. -/
+def PrimeMiddleHyp : Prop :=
+  ∀ ε : ℝ, 0 < ε → ε ≤ 1 →
+    ∃ CH : ℝ, ∀ᶠ Y : ℝ in atTop, PrimeMiddleBound ε Y CH
+
+/-- The original, wider prime-sum hypothesis implies the exact middle-band input. -/
+theorem primeMiddleHyp_of_primeSumHyp (hPS : PrimeSumHyp) : PrimeMiddleHyp := by
+  obtain ⟨CH, Y₀, hPS'⟩ := hPS
+  intro ε hε hε1
+  refine ⟨CH, ?_⟩
+  filter_upwards [eventually_conditions hε hε1 (show (0 : ℝ) ≤ 0 from le_rfl),
+    eventually_ge_atTop Y₀] with Y hc hY₀
+  obtain ⟨hY, -, hZ, -, -, -, -, -⟩ := hc
+  set L := Real.log Y
+  set θ := θs ε Y
+  have hL1 : 1 ≤ L := logY_ge hε hε1 hY
+  have hs4 : 4 ≤ √Y := sqrtY_ge hε hε1 hY
+  have hPS := hPS' Y hY₀
+  change ∀ w : ℝ, L ^ 3 ≤ |w| → |w| ≤ L ^ 2 / θ →
+    ‖polyW (primesP ε Y) w‖ ≤ 2 * |CH| / L ^ 4
+  intro w hw1 hw2
+  rw [polyW_primesP_eq hε hε1 hY]
+  have ht1 : 1 ≤ |2 * π * w| := by
+    rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]
+    have : 1 ≤ |w| := (one_le_pow₀ hL1).trans hw1
+    nlinarith [Real.pi_gt_three]
+  have ht2 : |2 * π * w| ≤ Y ^ 2 := by
+    rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]
+    exact (mul_le_mul_of_nonneg_left hw2 (by positivity)).trans hZ
+  have hP1 : √Y / 4 ≤ P₁ ε Y := by
+    have := P₁_ge hε hε1 hY; linarith
+  have hP2 : P₂ ε Y ≤ 4 * √Y := by
+    have := P₂_le hε hε1 hY; linarith
+  refine (hPS _ _ hP1 hP2 _ ht1 ht2).trans ?_
+  have htw : L ^ 3 ≤ |2 * π * w| := by
+    rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]
+    nlinarith [Real.pi_gt_three, abs_nonneg w]
+  have hinv1 : 1 / (|2 * π * w| * L) ≤ 1 / L ^ 4 := by
+    apply one_div_le_one_div_of_le (by positivity)
+    calc L ^ 4 = L ^ 3 * L := by ring
+      _ ≤ |2 * π * w| * L := mul_le_mul_of_nonneg_right htw (by positivity)
+  have hinv2 : 1 / L ^ 5 ≤ 1 / L ^ 4 :=
+    one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ hL1 (by norm_num))
+  calc CH * (1 / (|2 * π * w| * L) + 1 / L ^ 5) ≤ |CH| * (1 / (|2 * π * w| * L) + 1 / L ^ 5) :=
+        mul_le_mul_of_nonneg_right (le_abs_self CH) (by positivity)
+    _ ≤ |CH| * (1 / L ^ 4 + 1 / L ^ 4) :=
+        mul_le_mul_of_nonneg_left (add_le_add hinv1 hinv2) (abs_nonneg _)
+    _ = 2 * |CH| / L ^ 4 := by ring
+
 /-! ### The block bound for large `Y` -/
 
-theorem eventually_card_badBlock_le (hMV : MeanValueHyp) (hθ : ThetaHyp) (hPS : PrimeSumHyp)
+theorem eventually_card_badBlock_le (hMV : MeanValueHyp) (hθ : ThetaHyp) (hPS : PrimeMiddleHyp)
     {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ Y : ℝ in atTop, ((badBlock ε Y).card : ℝ) ≤ δ * Y := by
   obtain ⟨CMV, hCMV, hMV'⟩ := hMV
   obtain ⟨Cθ, hCθ, hθ'⟩ := hθ
-  obtain ⟨CH, Y₀, hPS'⟩ := hPS
+  obtain ⟨CH, hPS'⟩ := hPS ε hε hε1
   obtain ⟨Cφ, -, hCφ⟩ := bumpHat_decay
   set K := K₁ ε CMV CH Cφ with hK
   have hbm := bumpMid_pos
-  filter_upwards [eventually_conditions hε hε1 hCθ, eventually_ge_atTop Y₀,
+  filter_upwards [eventually_conditions hε hε1 hCθ, hPS',
     eventually_le_log_pow 2 (by norm_num) (2 * 272 ^ 2 * |K| / (bumpMid ^ 2 * ε ^ 2) / δ)]
-    with Y hc hY₀ hlog
-  obtain ⟨h16, hθΘ, hZ, hT, hwin, hθin, hθout, hh⟩ := hc
-  have hcard := card_badBlock_le hε hε1 h16 hCMV (fun N b T hT => hMV' N b T hT) (hPS' Y hY₀)
-    hCφ hCθ hθ' hθΘ hZ hT hwin hθin hθout hh
+    with Y hc hPSY hlog
+  obtain ⟨h16, hθΘ, -, hT, hwin, hθin, hθout, hh⟩ := hc
+  have hcard := card_badBlock_le hε hε1 h16 hCMV (fun N b T hT => hMV' N b T hT) hPSY
+    hCφ hCθ hθ' hθΘ hT hwin hθin hθout hh
   have hY0 : 0 < Y := by linarith
   have hL1 : 1 ≤ Real.log Y := by
     rw [Real.le_log_iff_exp_le hY0]; have := Real.exp_one_lt_d9; linarith
@@ -205,9 +255,8 @@ theorem badBelow_subset {ε Y₁ q : ℝ} (hY₁ : 1 ≤ Y₁) (hq : 1 < q) {X :
   have : q ^ (j + 1) = q * q ^ j := by ring
   nlinarith
 
-/-- **Conditional theorem.** Assuming the three classical inputs, for every `ε > 0` the
-integers `n` with `F n < n + (1 - ε) √n` have natural density zero. -/
-theorem sqrt_almost_all (hMV : MeanValueHyp) (hθ : ThetaHyp) (hPS : PrimeSumHyp)
+/-- The square-root almost-all theorem uses only the middle-band prime estimate. -/
+theorem sqrt_almost_all_of_middle (hMV : MeanValueHyp) (hθ : ThetaHyp) (hPS : PrimeMiddleHyp)
     {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun X : ℕ => ((badBelow ε X).card : ℝ) / X) atTop (𝓝 0) := by
   -- reduce to `ε ≤ 1`
@@ -317,6 +366,12 @@ theorem F_le_add_sqrt (n : ℕ) : (Erdos430.F n : ℝ) ≤ n + √n := by
   have h2 : (Nat.sqrt n : ℝ) ≤ √n := Real.nat_sqrt_le_real_sqrt
   have h3 : (Erdos430.F n : ℝ) ≤ n + (Nat.sqrt n : ℝ) := by exact_mod_cast h
   linarith
+
+/-- The original form with the wider classical prime-polynomial input. -/
+theorem sqrt_almost_all (hMV : MeanValueHyp) (hθ : ThetaHyp) (hPS : PrimeSumHyp)
+    {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun X : ℕ => ((badBelow ε X).card : ℝ) / X) atTop (𝓝 0) :=
+  sqrt_almost_all_of_middle hMV hθ (primeMiddleHyp_of_primeSumHyp hPS) hε
 
 end Erdos430Sqrt
 

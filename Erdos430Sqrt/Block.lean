@@ -37,14 +37,11 @@ include hε hε1 hY
 theorem card_badBlock_le {CMV CH Cφ Cθ : ℝ} (hCMV : 0 ≤ CMV)
     (hMV : ∀ (N : ℕ) (b : ℕ → ℂ) (T : ℝ), 0 ≤ T →
       ∫ t in -T..T, mvSum N b t ≤ (2 * T + CMV * N) * ∑ n ∈ Icc 1 N, ‖b n‖ ^ 2)
-    (hPS : ∀ P₁ P₂ : ℝ, √Y / 4 ≤ P₁ → P₂ ≤ 4 * √Y → ∀ t : ℝ, 1 ≤ |t| → |t| ≤ Y ^ 2 →
-      ‖∑ p ∈ (Icc ⌈P₁⌉₊ ⌊P₂⌋₊).filter Nat.Prime,
-          (p : ℂ)⁻¹ * Complex.exp (-(((t * Real.log p : ℝ) : ℂ) * I))‖ ≤
-        CH * (1 / (|t| * Real.log Y) + 1 / Real.log Y ^ 5))
+    (hPS : PrimeMiddleBound ε Y CH)
     (hCφ : ∀ ξ, ξ ^ 2 * ‖bumpHat ξ‖ ≤ Cφ)
     (hCθ : 0 ≤ Cθ)
     (hθH : ∀ x : ℝ, 2 ≤ x → |Chebyshev.theta x - x| ≤ Cθ * x / Real.log x ^ 10)
-    (hθΘ : θs ε Y ≤ Θs Y) (hZ : 2 * π * (Real.log Y ^ 2 / θs ε Y) ≤ Y ^ 2)
+    (hθΘ : θs ε Y ≤ Θs Y)
     (hT : 6 * Real.log Y ^ 3 ≤ √Y)
     (hwin : (1 - ε / 8) * Y ≤ (Y - 1) * Real.exp (-(3 * Θs Y / 4)))
     (hθin : 2 ^ 11 * Cθ / Real.log Y ^ 10 ≤ Θs Y / 8)
@@ -64,7 +61,7 @@ theorem card_badBlock_le {CMV CH Cφ Cθ : ℝ} (hCMV : 0 ≤ CMV)
   have hint : Integrable f := integrable_norm_sq_D _ _ _ hθ hΘ
   have hf0 : ∀ v, 0 ≤ f v := fun v => by positivity
   have hms : ∫ v, f v ≤ K₁ ε CMV CH Cφ / Real.log Y ^ 6 :=
-    meanSquare_le hε hε1 hY hCMV hMV hPS hCφ hθΘ hZ hT
+    meanSquare_le hε hε1 hY hCMV hMV hPS hCφ hθΘ hT
   set E : Set ℝ := {v | Lb ^ 2 ≤ f v} with hE
   have hMarkov : Lb ^ 2 * volume.real E ≤ ∫ v, f v :=
     mul_meas_ge_le_integral_of_nonneg (Filter.Eventually.of_forall hf0) hint (Lb ^ 2)

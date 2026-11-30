@@ -86,16 +86,18 @@ theorem weight_decay {a b w Cφ : ℝ} (ha : 0 < a) (hab : a ≤ b) (hw : w ≠ 
         pow_le_pow_left₀ h0 h 2
     _ = 4 * Cφ ^ 2 / (a * w) ^ 4 := by field_simp; ring
 
+/-- The exact prime-polynomial estimate used on the middle Fourier band. -/
+def PrimeMiddleBound (ε Y CH : ℝ) : Prop :=
+  ∀ w : ℝ, Real.log Y ^ 3 ≤ |w| → |w| ≤ Real.log Y ^ 2 / θs ε Y →
+    ‖polyW (primesP ε Y) w‖ ≤ 2 * |CH| / Real.log Y ^ 4
+
 /-- **The mean-square bound.** -/
 theorem meanSquare_le {CMV CH Cφ : ℝ} (hCMV : 0 ≤ CMV)
     (hMV : ∀ (N : ℕ) (b : ℕ → ℂ) (T : ℝ), 0 ≤ T →
       ∫ t in -T..T, mvSum N b t ≤ (2 * T + CMV * N) * ∑ n ∈ Icc 1 N, ‖b n‖ ^ 2)
-    (hPS : ∀ P₁ P₂ : ℝ, √Y / 4 ≤ P₁ → P₂ ≤ 4 * √Y → ∀ t : ℝ, 1 ≤ |t| → |t| ≤ Y ^ 2 →
-      ‖∑ p ∈ (Icc ⌈P₁⌉₊ ⌊P₂⌋₊).filter Nat.Prime,
-          (p : ℂ)⁻¹ * Complex.exp (-(((t * Real.log p : ℝ) : ℂ) * I))‖ ≤
-        CH * (1 / (|t| * Real.log Y) + 1 / Real.log Y ^ 5))
+    (hPS : PrimeMiddleBound ε Y CH)
     (hCφ : ∀ ξ, ξ ^ 2 * ‖bumpHat ξ‖ ≤ Cφ)
-    (hθΘ : θs ε Y ≤ Θs Y) (hZ : 2 * π * (Real.log Y ^ 2 / θs ε Y) ≤ Y ^ 2)
+    (hθΘ : θs ε Y ≤ Θs Y)
     (hT : 6 * Real.log Y ^ 3 ≤ √Y) :
     ∫ v, ‖D (primesP ε Y ×ˢ primesK Y) cPK ℓPK (θs ε Y) (Θs Y) v‖ ^ 2 ≤
       K₁ ε CMV CH Cφ / Real.log Y ^ 6 := by
@@ -133,34 +135,7 @@ theorem meanSquare_le {CMV CH Cφ : ℝ} (hCMV : 0 ≤ CMV)
       _ = L ^ 2 := by field_simp
   have hM : ∀ w, L ^ 3 ≤ |w| → |w| ≤ L ^ 2 / θ →
       ‖polyW (primesP ε Y) w‖ ≤ 2 * |CH| / L ^ 4 := by
-    intro w hw1 hw2
-    rw [polyW_primesP_eq hε hε1 hY]
-    have ht1 : 1 ≤ |2 * π * w| := by
-      rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]
-      have : 1 ≤ |w| := (one_le_pow₀ hL1).trans hw1
-      nlinarith [Real.pi_gt_three]
-    have ht2 : |2 * π * w| ≤ Y ^ 2 := by
-      rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]
-      exact (mul_le_mul_of_nonneg_left hw2 (by positivity)).trans hZ
-    have hP1 : √Y / 4 ≤ P₁ ε Y := by
-      have := P₁_ge hε hε1 hY; linarith
-    have hP2 : P₂ ε Y ≤ 4 * √Y := by
-      have := P₂_le hε hε1 hY; linarith
-    refine (hPS _ _ hP1 hP2 _ ht1 ht2).trans ?_
-    have htw : L ^ 3 ≤ |2 * π * w| := by
-      rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]
-      nlinarith [Real.pi_gt_three, abs_nonneg w]
-    have hinv1 : 1 / (|2 * π * w| * L) ≤ 1 / L ^ 4 := by
-      apply one_div_le_one_div_of_le (by positivity)
-      calc L ^ 4 = L ^ 3 * L := by ring
-        _ ≤ |2 * π * w| * L := mul_le_mul_of_nonneg_right htw (by positivity)
-    have hinv2 : 1 / L ^ 5 ≤ 1 / L ^ 4 :=
-      one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ hL1 (by norm_num))
-    calc CH * (1 / (|2 * π * w| * L) + 1 / L ^ 5) ≤ |CH| * (1 / (|2 * π * w| * L) + 1 / L ^ 5) :=
-          mul_le_mul_of_nonneg_right (le_abs_self CH) (by positivity)
-      _ ≤ |CH| * (1 / L ^ 4 + 1 / L ^ 4) :=
-          mul_le_mul_of_nonneg_left (add_le_add hinv1 hinv2) (abs_nonneg _)
-      _ = 2 * |CH| / L ^ 4 := by ring
+    exact hPS
   have hMVT : ∀ R, 0 ≤ R → ∫ w in -R..R, ‖polyW (primesK Y) w‖ ^ 2 ≤ 8 / √Y * R + 2 * CMV :=
     fun R hR => mvt_primesK hε hε1 hY hCMV hMV hR
   have hbound := integral_le_of_bounds (polyW (primesP ε Y)) (polyW (primesK Y))

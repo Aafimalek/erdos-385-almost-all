@@ -18,5 +18,5 @@ globs = ["Palomar.+"]
 [[lean_lib]]
 name = "Erdos385AnalyticInputs"
 srcDir = "research/montgomery-vaughan"
-roots = ["Expdb", "Erdos385MontgomeryVaughan", "SqrtTwoInputs"]
-globs = ["Expdb.+", "Erdos385MontgomeryVaughan", "SqrtTwoInputs"]
+roots = ["Expdb", "Erdos385MontgomeryVaughan", "SqrtTwoInputs", "ThetaFromStrongPsi"]
+globs = ["Expdb.+", "Erdos385MontgomeryVaughan", "SqrtTwoInputs", "ThetaFromStrongPsi"]
