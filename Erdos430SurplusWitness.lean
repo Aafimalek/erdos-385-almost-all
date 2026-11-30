@@ -152,6 +152,117 @@ theorem F_le_add_of_no_prime_in_window {n T : ℕ}
   obtain ⟨p, hp, hT, hsq⟩ := exists_prime_in_window_of_add_lt_F hf
   exact (not_lt_of_ge (h p hp hT)) hsq
 
+/-- Some pair of successive terms of an unbounded natural sequence straddles
+any target above its chosen starting term. No monotonicity is needed. -/
+private theorem exists_crossing {m : ℕ → ℕ} (hm : Filter.Tendsto m Filter.atTop Filter.atTop)
+    {I n : ℕ} (hI : m I < n) : ∃ i ≥ I, m i < n ∧ n ≤ m (i + 1) := by
+  obtain ⟨J, hJ⟩ := Filter.eventually_atTop.mp ((Filter.tendsto_atTop.1 hm) n)
+  have hex : ∃ j, n ≤ m (I + j) := ⟨J, hJ _ (by omega)⟩
+  have hright := Nat.find_spec hex
+  cases hj : Nat.find hex with
+  | zero => simp only [hj, add_zero] at hright; omega
+  | succ j =>
+    refine ⟨I + j, by omega, ?_, ?_⟩
+    · exact lt_of_not_ge (Nat.find_min hex (by omega : j < Nat.find hex))
+    · simpa only [hj, Nat.add_succ] using hright
+
+/-- A weighted gap bound for an unbounded sequence of semiprimes gives
+pointwise surplus at any nondecreasing scale. Test the gap at the *next*
+product, since that endpoint is included in the range certified by the
+previous product.
+
+For the gap approach to Erdős #385, see [Tao's 2024 note](https://terrytao.wordpress.com/2024/08/19/erdos-problem-385-the-parity-problem-and-siegel-zeroes/). -/
+theorem eventually_surplus_of_semiprime_gaps (s : ℕ → ℝ) (hs : Monotone s)
+    (p q : ℕ → ℕ) (hp : ∀ i, (p i).Prime) (hq : ∀ i, (q i).Prime)
+    (hpq : ∀ i, p i ≤ q i)
+    (hdiv : Filter.Tendsto (fun i => p i * q i) Filter.atTop Filter.atTop)
+    (hgap : ∀ᶠ i in Filter.atTop,
+      ((p (i + 1) * q (i + 1) : ℕ) : ℝ) +
+        s (p (i + 1) * q (i + 1)) ≤
+        ((p i * q i : ℕ) : ℝ) + p i) :
+    ∀ᶠ n : ℕ in Filter.atTop, (n : ℝ) + s n ≤ F n := by
+  obtain ⟨I, hI⟩ := Filter.eventually_atTop.mp hgap
+  refine Filter.eventually_atTop.mpr ⟨p I * q I + 1, fun n hn => ?_⟩
+  obtain ⟨i, hi, hleft, hright⟩ := exists_crossing hdiv (show p I * q I < n by omega)
+  have hpmin : p i ≤ (q i).minFac := by rw [(hq i).minFac_eq]; exact hpq i
+  have hmin := minFac_mul_eq_left_of_le_minFac (hp i) (hpq i) hpmin
+  have hp2 := (hp i).two_le
+  have hq2 := (hq i).two_le
+  have hw : p i * q i + p i ∈ values n :=
+    ⟨p i * q i, hleft, by nlinarith, Nat.not_prime_mul (by omega) (by omega), by rw [hmin]⟩
+  have hr : (n : ℝ) ≤ ((p (i + 1) * q (i + 1) : ℕ) : ℝ) := by exact_mod_cast hright
+  calc
+    (n : ℝ) + s n ≤ _ :=
+      add_le_add hr (hs hright)
+    _ ≤ _ := hI i hi
+    _ ≤ (F n : ℝ) := by exact_mod_cast le_F hw
+
+/-- The square-root specialization of the weighted semiprime-gap bound. -/
+theorem eventually_sqrt_surplus_of_semiprime_gaps {c : ℝ} (hc : 0 ≤ c)
+    (p q : ℕ → ℕ) (hp : ∀ i, (p i).Prime) (hq : ∀ i, (q i).Prime)
+    (hpq : ∀ i, p i ≤ q i)
+    (hdiv : Filter.Tendsto (fun i => p i * q i) Filter.atTop Filter.atTop)
+    (hgap : ∀ᶠ i in Filter.atTop,
+      ((p (i + 1) * q (i + 1) : ℕ) : ℝ) +
+        c * √((p (i + 1) * q (i + 1) : ℕ) : ℝ) ≤
+        ((p i * q i : ℕ) : ℝ) + p i) :
+    ∀ᶠ n : ℕ in Filter.atTop, (n : ℝ) + c * √(n : ℝ) ≤ F n :=
+  eventually_surplus_of_semiprime_gaps (fun n => c * √(n : ℝ))
+    (fun _ _ hij => mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (by exact_mod_cast hij)) hc)
+    p q hp hq hpq hdiv hgap
+
+/-- A pointwise surplus bounded below by any diverging function would settle
+both eventual problems: #430 (equivalently #385(i)) and #385(ii). -/
+theorem eventual_problems_of_surplus {s : ℕ → ℝ}
+    (hs : Filter.Tendsto s Filter.atTop Filter.atTop)
+    (hF : ∀ᶠ n : ℕ in Filter.atTop, (n : ℝ) + s n ≤ F n) :
+    (∀ᶠ n in Filter.atTop, ¬ ∀ m ∈ terms n, m.Prime) ∧
+      Filter.Tendsto (fun n => F n - n) Filter.atTop Filter.atTop := by
+  have ht (K : ℕ) : ∀ᶠ n in Filter.atTop, n + K ≤ F n := by
+    filter_upwards [hF, (Filter.tendsto_atTop.1 hs) (K : ℝ)] with n hn hk
+    have hreal : (n : ℝ) + K ≤ F n := by linarith
+    exact_mod_cast hreal
+  exact ⟨erdos430_iff_erdos385_i.mpr
+      ((ht 1).mono fun _ hn => by omega),
+    Filter.tendsto_atTop.2 fun K => (ht K).mono fun _ hn => by omega⟩
+
+/-- In particular, a positive pointwise square-root surplus would settle both
+eventual questions. -/
+theorem eventual_problems_of_sqrt_surplus {c : ℝ} (hc : 0 < c)
+    (hs : ∀ᶠ n : ℕ in Filter.atTop, (n : ℝ) + c * √(n : ℝ) ≤ F n) :
+    (∀ᶠ n in Filter.atTop, ¬ ∀ m ∈ terms n, m.Prime) ∧
+      Filter.Tendsto (fun n => F n - n) Filter.atTop Filter.atTop := by
+  have hsqrt : Filter.Tendsto (fun n : ℕ => √(n : ℝ)) Filter.atTop Filter.atTop :=
+    Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
+  apply eventual_problems_of_surplus _ hs
+  apply Filter.tendsto_atTop.2
+  intro K
+  filter_upwards [(Filter.tendsto_atTop.1 hsqrt) (K / c)] with n hn
+  have ht := (div_le_iff₀ hc).mp hn
+  simpa only [mul_comm] using ht
+
+/-- An explicit balanced-semiprime criterion: consecutive products may be
+at most `b√(next)` apart, while the smaller prime at the previous product
+is at least `a√(next)`. A fixed margin `a-b>0` would settle both problems. -/
+theorem eventual_problems_of_balanced_semiprime_gaps {a b : ℝ} (hab : b < a)
+    (p q : ℕ → ℕ) (hp : ∀ i, (p i).Prime) (hq : ∀ i, (q i).Prime)
+    (hpq : ∀ i, p i ≤ q i)
+    (hdiv : Filter.Tendsto (fun i => p i * q i) Filter.atTop Filter.atTop)
+    (hgap : ∀ᶠ i in Filter.atTop,
+      ((p (i + 1) * q (i + 1) : ℕ) : ℝ) - ((p i * q i : ℕ) : ℝ) ≤
+        b * √((p (i + 1) * q (i + 1) : ℕ) : ℝ))
+    (hbalance : ∀ᶠ i in Filter.atTop,
+      a * √((p (i + 1) * q (i + 1) : ℕ) : ℝ) ≤ p i) :
+    (∀ᶠ n in Filter.atTop, ¬ ∀ m ∈ terms n, m.Prime) ∧
+      Filter.Tendsto (fun n => F n - n) Filter.atTop Filter.atTop := by
+  have hc : 0 < a - b := sub_pos.mpr hab
+  apply eventual_problems_of_sqrt_surplus hc
+  apply eventually_sqrt_surplus_of_semiprime_gaps hc.le p q hp hq hpq hdiv
+  filter_upwards [hgap, hbalance] with i hg hb
+  rw [sub_mul]
+  linarith
+
+
 end Erdos430
 
 #print axioms Erdos430.add_lt_F_iff_remainder
@@ -164,3 +275,11 @@ end Erdos430
 
 #print axioms Erdos430.add_lt_F_of_semiprime_interval
 #print axioms Erdos430.add_lt_F_of_semiprime_chain
+
+#print axioms Erdos430.eventually_sqrt_surplus_of_semiprime_gaps
+#print axioms Erdos430.eventual_problems_of_sqrt_surplus
+
+#print axioms Erdos430.eventual_problems_of_balanced_semiprime_gaps
+
+#print axioms Erdos430.eventually_surplus_of_semiprime_gaps
+#print axioms Erdos430.eventual_problems_of_surplus
