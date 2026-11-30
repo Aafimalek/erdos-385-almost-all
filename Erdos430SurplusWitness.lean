@@ -87,6 +87,42 @@ theorem add_lt_F_iff_prime_quotient (n T : ℕ) (hlarge : n ≤ (T + 2) ^ 3) :
     rw [hq.minFac_eq]
     exact (Nat.le_div_iff_mul_le hp.pos).mpr hsq.le
 
+/-- A semiprime interval certifies a surplus at any threshold. No cube-root
+assumption is needed for this direction. -/
+theorem add_lt_F_of_semiprime_interval {n T p q : ℕ}
+    (hp : p.Prime) (hq : q.Prime) (hle : p ≤ q) (hlt : p * q < n)
+    (hclose : n + T < p * q + p) : n + T < F n := by
+  have hp2 := hp.two_le
+  have hq2 := hq.two_le
+  have hminq : p ≤ q.minFac := by rwa [hq.minFac_eq]
+  have hmin := minFac_mul_eq_left_of_le_minFac hp hle hminq
+  have hmem : p * q + p ∈ values n :=
+    ⟨p * q, hlt, by nlinarith, Nat.not_prime_mul (by omega) (by omega), by rw [hmin]⟩
+  exact lt_of_lt_of_le hclose (le_F hmem)
+
+/-- A chain of overlapping semiprime intervals proves the surplus bound for
+every integer between its first left endpoint and its last right endpoint.
+The strict bridge inequality is exactly what prevents an uncovered integer
+at an endpoint; increasing products are not required. -/
+theorem add_lt_F_of_semiprime_chain (T k : ℕ) (p q : ℕ → ℕ)
+    (hp : ∀ i ≤ k, (p i).Prime) (hq : ∀ i ≤ k, (q i).Prime)
+    (hle : ∀ i ≤ k, p i ≤ q i)
+    (hbridge : ∀ i < k, p (i + 1) * q (i + 1) + T < p i * q i + p i) :
+    ∀ n, p 0 * q 0 < n → n + T < p k * q k + p k → n + T < F n := by
+  induction k with
+  | zero =>
+    intro n hleft hright
+    exact add_lt_F_of_semiprime_interval (hp 0 le_rfl) (hq 0 le_rfl)
+      (hle 0 le_rfl) hleft hright
+  | succ k ih =>
+    intro n hleft hright
+    by_cases hprev : n + T < p k * q k + p k
+    · exact ih (fun i hi => hp i (by omega)) (fun i hi => hq i (by omega))
+        (fun i hi => hle i (by omega)) (fun i hi => hbridge i (by omega)) n hleft hprev
+    · have hb := hbridge k (by omega)
+      exact add_lt_F_of_semiprime_interval (hp _ le_rfl) (hq _ le_rfl) (hle _ le_rfl)
+        (by omega) hright
+
 /-- At high surplus the question becomes exact coverage by intervals attached
 to semiprimes: the interval from `p*q` to `p*q+p-T` must contain `n` strictly. -/
 theorem add_lt_F_iff_semiprime_interval (n T : ℕ) (hlarge : n ≤ (T + 2) ^ 3) :
@@ -98,13 +134,7 @@ theorem add_lt_F_iff_semiprime_interval (n T : ℕ) (hlarge : n ≤ (T + 2) ^ 3)
     have hv := Nat.mod_add_div n p
     exact ⟨p, n / p, hp, hq, (Nat.le_div_iff_mul_le hp.pos).mpr hs.le, by omega, by omega⟩
   · rintro ⟨p, q, hp, hq, hle, hlt, hclose⟩
-    have hp2 := hp.two_le
-    have hq2 := hq.two_le
-    have hminq : p ≤ q.minFac := by rwa [hq.minFac_eq]
-    have hmin := minFac_mul_eq_left_of_le_minFac hp hle hminq
-    have hmem : p * q + p ∈ values n :=
-      ⟨p * q, hlt, by nlinarith, Nat.not_prime_mul (by omega) (by omega), by rw [hmin]⟩
-    exact lt_of_lt_of_le hclose (le_F hmem)
+    exact add_lt_F_of_semiprime_interval hp hq hle hlt hclose
 
 /-- Beyond the single square-root ceiling, all witnesses must be in this prime
 window. This follows without estimating the distribution of primes. -/
@@ -131,3 +161,6 @@ end Erdos430
 #print axioms Erdos430.add_lt_F_iff_prime_quotient
 
 #print axioms Erdos430.add_lt_F_iff_semiprime_interval
+
+#print axioms Erdos430.add_lt_F_of_semiprime_interval
+#print axioms Erdos430.add_lt_F_of_semiprime_chain
