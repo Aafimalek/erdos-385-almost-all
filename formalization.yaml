@@ -27,19 +27,22 @@ project:
   license: "MIT"
 
 sources:
-  - title: "Almost-all results for Erdős Problems 385 and 430 (research note accompanying this formalization)"
+  - title: "Erdős Problems #385 and #430: the size of F(n)-n for almost all n"
     authors:
       - "Aafi Khan Malek"
-    id: "https://github.com/Aafimalek/novel-discoveries/blob/main/erdos-385-430/paper/erdos-385-430.pdf"
-    type: "original-proof"
+    id: "https://github.com/Aafimalek/novel-discoveries/blob/06f4538c914f65428c26d87e4bf38c44981ccf64/erdos-385-430/paper/erdos-385-430.pdf"
+    type: "paper"
     location: "Theorems 4 and 5"
-    relationship: "other"
+    relationship: "formalizes"
     note: >-
-      The informal proofs of the formalized results are first presented in this note, which
-      has not been refereed. The Lean development follows its arguments: a second-moment bound
-      for reduced residues in an interval for the unconditional results (Theorem 4), and a
-      Fourier and mean-square argument with Dirichlet polynomials for the conditional sqrt(n)
-      result (Theorem 5).
+      This is a source-based formalization of the author's unrefereed research note. The note
+      first appeared in novel-discoveries at commit 70fdb3062075ed8b6abebfa6263b8bb992525645
+      on 26 November 2026 at 10:38 UTC, together with an early Lean development. The
+      standalone Formal Conjectures-compatible Lean/Comparator package was published later
+      that day at 14:06 UTC, at commit b4097a3b184ad80aaae869beb1d144a8f8f9096b.
+      The source above pins the updated note. The unconditional results formalize Theorem 4;
+      the sqrt(n) formalization follows Theorem 5 with three explicit hypotheses and proves
+      density zero, not the note's quantitative rate.
     author_endorsement: "participated"
   - title: "Erdős Problem #385"
     id: "https://www.erdosproblems.com/385"
