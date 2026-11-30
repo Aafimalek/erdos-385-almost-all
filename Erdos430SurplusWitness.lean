@@ -263,6 +263,177 @@ theorem eventual_problems_of_balanced_semiprime_gaps {a b : ℝ} (hab : b < a)
   linarith
 
 
+private theorem F_mono : Monotone F := by
+  intro a b hab
+  apply F_le_iff.mpr
+  rintro _ ⟨m, hm, hm1, hmp, rfl⟩
+  exact le_F ⟨m, hm.trans_le hab, hm1, hmp, rfl⟩
+
+private theorem record_eq {j : ℕ} (h : F j < F (j + 1)) :
+    1 < j ∧ ¬ j.Prime ∧ F (j + 1) = j + j.minFac := by
+  have hex : ∃ x ∈ values (j + 1), F j < x := by
+    by_contra! hn
+    exact (not_le_of_gt h) (F_le_iff.mpr hn)
+  obtain ⟨x, ⟨m, hm, hm1, hmp, rfl⟩, hmx⟩ := hex
+  have he : m = j := by
+    by_contra hne
+    have hl : m < j := by omega
+    exact (not_le_of_gt hmx) (le_F ⟨m, hl, hm1, hmp, rfl⟩)
+  subst m
+  refine ⟨hm1, hmp, le_antisymm ?_ (le_F ⟨j, by omega, hm1, hmp, rfl⟩)⟩
+  apply F_le_iff.mpr
+  rintro _ ⟨m, hm, hm1, hmp, rfl⟩
+  by_cases he : m = j
+  · simp [he]
+  · exact (le_F (n := j) ⟨m, by omega, hm1, hmp, rfl⟩).trans hmx.le
+
+private theorem exists_next_record (hF : Filter.Tendsto F Filter.atTop Filter.atTop)
+    (k : ℕ) : ∃ j, k ≤ j ∧ F k < F (j + 1) := by
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp ((Filter.tendsto_atTop.1 hF) (F k + 1))
+  exact ⟨max N k, le_max_right _ _, by have := hN (max N k + 1) (by omega); omega⟩
+
+private noncomputable def nextRecord
+    (hF : Filter.Tendsto F Filter.atTop Filter.atTop) (k : ℕ) : ℕ :=
+  Nat.find (exists_next_record hF k)
+
+private theorem nextRecord_ge (hF : Filter.Tendsto F Filter.atTop Filter.atTop) (k : ℕ) :
+    k ≤ nextRecord hF k := (Nat.find_spec (exists_next_record hF k)).1
+
+private theorem nextRecord_value (hF : Filter.Tendsto F Filter.atTop Filter.atTop) (k : ℕ) :
+    F (nextRecord hF k) = F k := by
+  have hg := nextRecord_ge hF k
+  refine le_antisymm ?_ (F_mono hg)
+  by_cases h : nextRecord hF k = k
+  · simp [h]
+  · by_contra! hgt
+    have hmin := Nat.find_min' (exists_next_record hF k)
+      (m := nextRecord hF k - 1)
+      (show k ≤ nextRecord hF k - 1 ∧ F k < F ((nextRecord hF k - 1) + 1) by
+        have he : (nextRecord hF k - 1) + 1 = nextRecord hF k := by omega
+        rw [he]
+        exact ⟨by omega, hgt⟩)
+    change nextRecord hF k ≤ nextRecord hF k - 1 at hmin
+    omega
+
+private theorem nextRecord_isRecord (hF : Filter.Tendsto F Filter.atTop Filter.atTop) (k : ℕ) :
+    F (nextRecord hF k) < F (nextRecord hF k + 1) := by
+  rw [nextRecord_value]
+  exact (Nat.find_spec (exists_next_record hF k)).2
+
+private theorem semiprime_of_minFac_large {m : ℕ} (hm : 1 < m) (hmn : ¬ m.Prime)
+    (hlarge : m < m.minFac ^ 3) :
+    ∃ p q, p.Prime ∧ q.Prime ∧ p ≤ q ∧ p * q = m ∧ p = m.minFac := by
+  set p := m.minFac with hpdef
+  have hp : p.Prime := Nat.minFac_prime (by omega)
+  obtain ⟨q, hq⟩ := Nat.minFac_dvd m
+  change m = p * q at hq
+  have hsq : p ^ 2 ≤ m := Nat.minFac_sq_le_self (by omega) hmn
+  have hp2 := hp.two_le
+  have hpq : p ≤ q := by nlinarith
+  have hqp : q.Prime := by
+    by_contra hnp
+    have hqm : q.minFac ∣ m := hq ▸ Dvd.dvd.mul_left (Nat.minFac_dvd q) p
+    have hqp' := Nat.minFac_prime (show q ≠ 1 by omega)
+    have hmin : p ≤ q.minFac := Nat.minFac_le_of_dvd hqp'.two_le hqm
+    have hq2 := Nat.minFac_sq_le_self (show 0 < q by omega) hnp
+    have hpq2 : p * p ≤ q := (Nat.mul_le_mul hmin hmin).trans (by simpa [pow_two] using hq2)
+    have := Nat.mul_le_mul_left p hpq2
+    change m < p ^ 3 at hlarge
+    nlinarith
+  exact ⟨p, q, hp, hqp, hpq, hq.symm, rfl⟩
+
+/-- At any nondecreasing scale whose cube eventually dominates its argument
+(in the form shown below), the weighted semiprime gap condition is necessary
+as well as sufficient. In the converse, use the composites at which F jumps. -/
+theorem eventually_surplus_iff_semiprime_gaps (s : ℕ → ℝ) (hs : Monotone s)
+    (hcub : ∀ᶠ n : ℕ in Filter.atTop, (n : ℝ) ≤ (1 + s n) ^ 3) :
+    (∀ᶠ n : ℕ in Filter.atTop, (n : ℝ) + s n ≤ F n) ↔
+      ∃ p q : ℕ → ℕ, StrictMono (fun i => p i * q i) ∧
+        (∀ i, (p i).Prime ∧ (q i).Prime ∧ p i ≤ q i) ∧
+        (∀ i : ℕ,
+          ((p (i + 1) * q (i + 1) : ℕ) : ℝ) + s (p (i + 1) * q (i + 1)) ≤
+            ((p i * q i : ℕ) : ℝ) + p i) := by
+  constructor
+  · intro h
+    have hF : Filter.Tendsto F Filter.atTop Filter.atTop := by
+      apply Filter.tendsto_atTop.2
+      intro N
+      exact Filter.eventually_atTop.mpr ⟨max 7 N, fun n hn => by
+        by_cases he : n % 2 = 0
+        · exact (by omega : N ≤ n).trans (le_F_of_even (by omega) he)
+        · exact (by omega : N ≤ n).trans (lt_F_of_odd (by omega) (by omega)).le⟩
+    obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (h.and hcub)
+    let m : ℕ → ℕ := Nat.rec (nextRecord hF N) (fun _ j => nextRecord hF (j + 1))
+    have hstep (i : ℕ) : m i + 1 ≤ m (i + 1) := nextRecord_ge hF (m i + 1)
+    have hmono : StrictMono m := strictMono_nat_of_lt_succ fun i => by have := hstep i; omega
+    have hg (i : ℕ) : N ≤ m i := (nextRecord_ge hF N).trans (hmono.monotone (Nat.zero_le i))
+    have hr (i : ℕ) : F (m i) < F (m i + 1) := by
+      cases i with
+      | zero => exact nextRecord_isRecord hF N
+      | succ i => exact nextRecord_isRecord hF (m i + 1)
+    have hrec (i : ℕ) := record_eq (hr i)
+    have hf (i : ℕ) : F (m (i + 1)) = m i + (m i).minFac :=
+      (nextRecord_value hF (m i + 1)).trans (hrec i).2.2
+    have hpair (i : ℕ) : ∃ p q, p.Prime ∧ q.Prime ∧ p ≤ q ∧ p * q = m i ∧
+        p = (m i).minFac := by
+      obtain ⟨hsur, hcube⟩ := hN (m i + 1) (by have := hg i; omega)
+      rw [(hrec i).2.2] at hsur
+      push_cast at hsur hcube
+      have hp : 1 + s (m i + 1) ≤ ((m i).minFac : ℝ) := by linarith
+      have hc : (Nat.cast (m i) : ℝ) + 1 ≤ ((m i).minFac : ℝ) ^ 3 := by
+        by_cases hz : 0 ≤ 1 + s (m i + 1)
+        · exact hcube.trans (pow_le_pow_left₀ hz hp 3)
+        · have hn : (1 + s (m i + 1)) ^ 3 ≤ 0 := by
+            rw [pow_succ]; exact mul_nonpos_of_nonneg_of_nonpos (sq_nonneg _) (by linarith)
+          linarith [Nat.cast_nonneg (α := ℝ) (m i)]
+      apply semiprime_of_minFac_large (hrec i).1 (hrec i).2.1
+      have hcast : ((m i + 1 : ℕ) : ℝ) ≤ (((m i).minFac ^ 3 : ℕ) : ℝ) := by
+        push_cast
+        exact hc
+      exact Nat.lt_of_succ_le (by exact_mod_cast hcast)
+    choose p q hgood using hpair
+    have hm (i : ℕ) : p i * q i = m i := (hgood i).2.2.2.1
+    refine ⟨p, q, ?_, fun i => ⟨(hgood i).1, (hgood i).2.1, (hgood i).2.2.1⟩, ?_⟩
+    · intro i j hij
+      simpa only [hm] using hmono hij
+    · intro i
+      have hnext := (hN (m (i + 1)) (hg (i + 1))).1
+      rw [hf] at hnext
+      rw [hm (i + 1), hm i, (hgood i).2.2.2.2]
+      simpa only [Nat.cast_add] using hnext
+  · rintro ⟨p, q, hmono, hpr, hgap⟩
+    exact eventually_surplus_of_semiprime_gaps s hs p q
+      (fun i => (hpr i).1) (fun i => (hpr i).2.1) (fun i => (hpr i).2.2)
+      hmono.tendsto_atTop (Filter.Eventually.of_forall hgap)
+
+open Filter in
+/-- At any fixed positive square-root proportion, eventual pointwise surplus
+is equivalent to a weighted chain of strictly increasing semiprime products. -/
+theorem eventually_sqrt_surplus_iff_semiprime_gaps {c : ℝ} (hc : 0 < c) :
+    (∀ᶠ n : ℕ in atTop, (n : ℝ) + c * √(n : ℝ) ≤ F n) ↔
+      ∃ p q : ℕ → ℕ, StrictMono (fun i => p i * q i) ∧
+        (∀ i, (p i).Prime ∧ (q i).Prime ∧ p i ≤ q i) ∧
+        (∀ i : ℕ,
+          ((p (i + 1) * q (i + 1) : ℕ) : ℝ) +
+            c * √((p (i + 1) * q (i + 1) : ℕ) : ℝ) ≤
+            ((p i * q i : ℕ) : ℝ) + p i) := by
+  apply eventually_surplus_iff_semiprime_gaps (fun n => c * √(n : ℝ))
+  · intro a b hab
+    exact mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (by exact_mod_cast hab)) hc.le
+  · have ht : Tendsto (fun n : ℕ => √(n : ℝ)) atTop atTop :=
+      Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
+    filter_upwards [(tendsto_atTop.1 ht) (1 / c ^ 3)] with n hn
+    have h := (div_le_iff₀ (pow_pos hc 3)).mp hn
+    have hs0 : 0 ≤ √(n : ℝ) := Real.sqrt_nonneg _
+    have hs2 : (√(n : ℝ)) ^ 2 = n := Real.sq_sqrt (by positivity)
+    have hmul := mul_le_mul_of_nonneg_left h (sq_nonneg (√(n : ℝ)))
+    calc
+      (n : ℝ) = (√(n : ℝ)) ^ 2 := hs2.symm
+      _ ≤ (√(n : ℝ)) ^ 2 * (√(n : ℝ) * c ^ 3) := by simpa using hmul
+      _ = (c * √(n : ℝ)) ^ 3 := by ring
+      _ ≤ (1 + c * √(n : ℝ)) ^ 3 :=
+        pow_le_pow_left₀ (mul_nonneg hc.le hs0) (by linarith) _
+
 end Erdos430
 
 #print axioms Erdos430.add_lt_F_iff_remainder
@@ -283,3 +454,6 @@ end Erdos430
 
 #print axioms Erdos430.eventually_surplus_of_semiprime_gaps
 #print axioms Erdos430.eventual_problems_of_surplus
+
+#print axioms Erdos430.eventually_surplus_iff_semiprime_gaps
+#print axioms Erdos430.eventually_sqrt_surplus_iff_semiprime_gaps
