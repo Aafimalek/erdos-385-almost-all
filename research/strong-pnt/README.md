@@ -41,3 +41,17 @@ The final declaration uses only `propext`, `Classical.choice`, and `Quot.sound`.
 - [PrimeNumberTheoremAnd, pinned StrongPNT source](https://github.com/AlexKontorovich/PrimeNumberTheoremAnd/blob/471f10c8164d59ed782680c5cd5d884e632e43c9/PrimeNumberTheoremAnd/StrongPNT.lean), Apache-2.0.
 - [Lean Architect, pinned dependency](https://github.com/YaelDillies/lean-architect/tree/b471dd8ff6d67365584217c059b8cd138b555ab6).
 - The preceding [Expdb mean-value integration](../montgomery-vaughan).
+
+## Related written results
+
+- [Aafi Khan Malek's November 26, 2026 research note and code](https://github.com/Aafimalek/novel-discoveries/commit/70fdb3062075ed8b6abebfa6263b8bb992525645) already included a written sharp leading-constant result for almost all integers for #385. The standalone Lean project records the [publication chronology](https://github.com/Aafimalek/erdos-385-almost-all/commit/0cd6e90926c005c2f06c361cd1b68a39ca1ad490) separately from its formal theorem status.
+- [Meng Tong, *Erdős Problems #385 and #463 for Almost All Integers*, December 1, 2026](https://hexagonmath.org/pdf/2611.01517v1#page=2), Theorem 1.1(1), gives the same sharp leading term for #385 with a stronger moving margin: the coefficient is $1-(\log n)^{-\kappa}$ for each fixed `κ > 0`, for sufficiently large `n` outside `O(N / (log N)^A)` exceptions up to `N` for each fixed `A > 0`. Lemma 2.3 uses the Matomäki–Radziwiłł–Tao von Mangoldt cancellation estimate. This is a written result, not the Lean discharge of the high-band hypothesis here.
+
+## Separate pointwise criterion
+
+[Erdos430SurplusWitness.lean](../../Erdos430SurplusWitness.lean) also checks
+that a single failure at a smaller positive square-root coefficient
+forces a block of failures at a larger coefficient. An $o(\sqrt{N})$
+exception count at any fixed positive coefficient at most 1 would
+therefore imply #385(i), #385(ii), and #430. Neither the density-zero
+result nor the written $O(N/(\log N)^A)$ bound proves this premise.

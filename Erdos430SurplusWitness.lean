@@ -263,11 +263,141 @@ theorem eventual_problems_of_balanced_semiprime_gaps {a b : ℝ} (hab : b < a)
   linarith
 
 
-private theorem F_mono : Monotone F := by
+theorem F_mono : Monotone F := by
   intro a b hab
   apply F_le_iff.mpr
   rintro _ ⟨m, hm, hm1, hmp, rfl⟩
   exact le_F ⟨m, hm.trans_le hab, hm1, hmp, rfl⟩
+
+
+/-- A positive surplus test at a left endpoint covers nearby integers
+with a smaller coefficient. The spare margin pays for the growth of
+both the integer and the square-root term. -/
+theorem sqrt_surplus_of_left_sample {c₁ c₂ : ℝ} {m n : ℕ}
+    (hc : c₁ < c₂) (hc₂ : c₂ ≤ 1) (hm : 1 ≤ m) (hmn : m ≤ n)
+    (hgap : (n : ℝ) - m ≤ (c₂ - c₁) * √(n : ℝ) / 4)
+    (hF : (m : ℝ) + c₂ * √(m : ℝ) ≤ F m) :
+    (n : ℝ) + c₁ * √(n : ℝ) ≤ F n := by
+  have hle : (m : ℝ) ≤ n := by exact_mod_cast hmn
+  have hm' : (1 : ℝ) ≤ m := by exact_mod_cast hm
+  have hs := Real.sqrt_le_sqrt hle
+  have hs1 : 1 ≤ √(m : ℝ) := by simpa using Real.sqrt_le_sqrt hm'
+  have hu := Real.sq_sqrt (show 0 ≤ (m : ℝ) by positivity)
+  have hv := Real.sq_sqrt (show 0 ≤ (n : ℝ) by positivity)
+  have hdiff : √(n : ℝ) - √(m : ℝ) ≤ (n : ℝ) - m := by
+    have hmul := mul_le_mul_of_nonneg_left
+      (show 1 ≤ √(n : ℝ) + √(m : ℝ) by linarith) (sub_nonneg.mpr hs)
+    nlinarith
+  have hcost : c₂ * (√(n : ℝ) - √(m : ℝ)) ≤ (n : ℝ) - m := by
+    linarith [mul_le_mul_of_nonneg_right hc₂ (sub_nonneg.mpr hs)]
+  have hmargin : 0 ≤ (c₂ - c₁) * √(n : ℝ) := by positivity
+  have hmono : (F m : ℝ) ≤ F n := by exact_mod_cast F_mono hmn
+  nlinarith
+
+/-- To certify an entire natural-number interval, test just its left-hand
+grid points, retaining the specified square-root margin. -/
+theorem sqrt_surplus_on_Icc_of_grid {c₁ c₂ : ℝ} {a b d : ℕ}
+    (hc : c₁ < c₂) (hc₂ : c₂ ≤ 1) (ha : 1 ≤ a) (hd : 0 < d)
+    (hstep : (d : ℝ) ≤ (c₂ - c₁) * √(a : ℝ) / 4)
+    (hgrid : ∀ j : ℕ, a + d * j ≤ b →
+      ((a + d * j : ℕ) : ℝ) + c₂ * √((a + d * j : ℕ) : ℝ) ≤ F (a + d * j)) :
+    ∀ n ∈ Finset.Icc a b, (n : ℝ) + c₁ * √(n : ℝ) ≤ F n := by
+  intro n hn
+  obtain ⟨han, hnb⟩ := Finset.mem_Icc.mp hn
+  let j := (n - a) / d
+  have hdiv : (n - a) % d + d * j = n - a := Nat.mod_add_div (n - a) d
+  have hle : a + d * j ≤ n := by omega
+  have hgap : (n : ℝ) - ((a + d * j : ℕ) : ℝ) ≤ d := by
+    have hmod := Nat.mod_lt (n - a) hd
+    have hnat : n ≤ a + d * j + d := by omega
+    exact sub_le_iff_le_add.mpr (by exact_mod_cast (by simpa only [add_comm d] using hnat : n ≤ d + (a + d * j)))
+  have hs := Real.sqrt_le_sqrt (show (a : ℝ) ≤ n by exact_mod_cast han)
+  refine sqrt_surplus_of_left_sample hc hc₂ (by omega) hle
+    (hgap.trans (hstep.trans ?_)) (hgrid j (hle.trans hnb))
+  exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hs (sub_nonneg.mpr hc.le))
+    (by norm_num)
+
+/-- A single failure at the lower coefficient forces a cluster of
+failures at the higher coefficient immediately to its left. -/
+theorem fails_sqrt_surplus_on_left {c₁ c₂ : ℝ} {n m : ℕ}
+    (hc : c₁ < c₂) (hc₂ : c₂ ≤ 1) (hm : 1 ≤ m) (hmn : m ≤ n)
+    (hgap : (n : ℝ) - m ≤ (c₂ - c₁) * √(n : ℝ) / 4)
+    (hn : (F n : ℝ) < n + c₁ * √(n : ℝ)) :
+    (F m : ℝ) < m + c₂ * √(m : ℝ) :=
+  lt_of_not_ge fun h => (not_le_of_gt hn) (sqrt_surplus_of_left_sample hc hc₂ hm hmn hgap h)
+
+
+/-- Size of the finite exceptional set at coefficient `c`, counting
+all natural numbers at most `N`. -/
+noncomputable def sqrtExceptionCount (c : ℝ) (N : ℕ) : ℕ :=
+  ((Finset.range (N + 1)).filter
+    fun n => (F n : ℝ) < n + c * √(n : ℝ)).card
+
+/-- A failure at `c₁` produces at least (c₂−c₁)√n/4 failures at `c₂`,
+so a density-zero bound alone is not the relevant threshold for this argument. -/
+theorem sqrtExceptionCount_lower_of_failure {c₁ c₂ : ℝ} {n : ℕ}
+    (hc₁ : 0 < c₁) (hc : c₁ < c₂) (hc₂ : c₂ ≤ 1) (hn : 1 ≤ n)
+    (hF : (F n : ℝ) < n + c₁ * √(n : ℝ)) :
+    (c₂ - c₁) * √(n : ℝ) / 4 ≤ sqrtExceptionCount c₂ n := by
+  let r : ℝ := (c₂ - c₁) * √(n : ℝ) / 4
+  let d : ℕ := ⌊r⌋₊
+  have hr : 0 ≤ r := by dsimp [r]; positivity
+  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hsq : √(n : ℝ) ≤ n := by
+    calc
+      _ ≤ √((n : ℝ) ^ 2) := Real.sqrt_le_sqrt (by nlinarith [mul_nonneg (sub_nonneg.mpr hn') (show 0 ≤ (n : ℝ) by positivity)])
+      _ = _ := Real.sqrt_sq (by positivity)
+  have he : (d : ℝ) ≤ r := Nat.floor_le hr
+  have hlt : r < n := by
+    have h := mul_le_mul_of_nonneg_right (show c₂ - c₁ ≤ 1 by linarith)
+      (Real.sqrt_nonneg (n : ℝ))
+    dsimp [r]
+    nlinarith
+  have hd : d < n := by exact_mod_cast he.trans_lt hlt
+  have hsub : Finset.Icc (n - d) n ⊆
+      (Finset.range (n + 1)).filter (fun m => (F m : ℝ) < m + c₂ * √(m : ℝ)) := by
+    intro m hm
+    obtain ⟨hl, hu⟩ := Finset.mem_Icc.mp hm
+    have hgNat : n ≤ m + d := by omega
+    have hg : (n : ℝ) - m ≤ d := sub_le_iff_le_add.mpr (by exact_mod_cast (by simpa only [add_comm d] using hgNat : n ≤ d + m))
+    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),
+      fails_sqrt_surplus_on_left hc hc₂ (by omega) hu (hg.trans he) hF⟩
+  have hcard := Finset.card_le_card hsub
+  rw [Nat.card_Icc, show n + 1 - (n - d) = d + 1 by omega] at hcard
+  have hcReal : ((d + 1 : ℕ) : ℝ) ≤ sqrtExceptionCount c₂ n := by exact_mod_cast hcard
+  exact (Nat.lt_floor_add_one r).le.trans (by simpa using hcReal)
+
+/-- A quantitative exception bound below the forced cluster size gives a
+pointwise square-root surplus, and therefore settles both eventual questions.
+For example, an o(√N) bound would imply the displayed premise. -/
+theorem eventual_problems_of_sqrt_exception_bound {c₁ c₂ : ℝ}
+    (hc₁ : 0 < c₁) (hc : c₁ < c₂) (hc₂ : c₂ ≤ 1)
+    (hcount : ∀ᶠ n : ℕ in Filter.atTop,
+      (sqrtExceptionCount c₂ n : ℝ) < (c₂ - c₁) * √(n : ℝ) / 4) :
+    (∀ᶠ n in Filter.atTop, ¬ ∀ m ∈ terms n, m.Prime) ∧
+      Filter.Tendsto (fun n => F n - n) Filter.atTop Filter.atTop := by
+  apply eventual_problems_of_sqrt_surplus hc₁
+  filter_upwards [hcount, Filter.eventually_ge_atTop (1 : ℕ)] with n hcn hn
+  by_contra! hF
+  exact (not_le_of_gt hcn) (sqrtExceptionCount_lower_of_failure hc₁ hc hc₂ hn hF)
+
+/-- An exception count of order o(√N) at any fixed coefficient in (0,1]
+would settle #385(i), #385(ii), and the equivalent #430. -/
+theorem eventual_problems_of_sqrt_exception_littleO {c : ℝ}
+    (hc : 0 < c) (hc₁ : c ≤ 1)
+    (h : Asymptotics.IsLittleO Filter.atTop
+      (fun n : ℕ => (sqrtExceptionCount c n : ℝ)) (fun n : ℕ => √(n : ℝ))) :
+    (∀ᶠ n in Filter.atTop, ¬ ∀ m ∈ terms n, m.Prime) ∧
+      Filter.Tendsto (fun n => F n - n) Filter.atTop Filter.atTop := by
+  apply eventual_problems_of_sqrt_exception_bound (c₁ := c / 2)
+    (by positivity) (by linarith) hc₁
+  have H := h.bound (show 0 < c / 16 by positivity)
+  filter_upwards [H, Filter.eventually_ge_atTop (1 : ℕ)] with n hN hn
+  have hnR : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+  have hs := Real.sqrt_pos.2 hnR
+  simp only [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.norm_of_nonneg hs.le] at hN
+  have hpos := mul_pos hc hs
+  linarith
 
 private theorem record_eq {j : ℕ} (h : F j < F (j + 1)) :
     1 < j ∧ ¬ j.Prime ∧ F (j + 1) = j + j.minFac := by
@@ -457,3 +587,11 @@ end Erdos430
 
 #print axioms Erdos430.eventually_surplus_iff_semiprime_gaps
 #print axioms Erdos430.eventually_sqrt_surplus_iff_semiprime_gaps
+
+#print axioms Erdos430.sqrt_surplus_of_left_sample
+#print axioms Erdos430.sqrt_surplus_on_Icc_of_grid
+#print axioms Erdos430.fails_sqrt_surplus_on_left
+
+#print axioms Erdos430.sqrtExceptionCount_lower_of_failure
+#print axioms Erdos430.eventual_problems_of_sqrt_exception_bound
+#print axioms Erdos430.eventual_problems_of_sqrt_exception_littleO
