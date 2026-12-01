@@ -29,8 +29,15 @@ of smoothed endpoint sums costs at most `12 / (log a)^5` for sufficiently
 large `a`, uniformly in frequency and in `a ≤ b ≤ 2a`. The two-endpoint
 kernel has a removable singularity at zero. Lean checks its extension
 is analytic off −1 and that its norm has a quadratic decay bound with
-explicit endpoint and ramp-width factors. The contour identity and the
-cancellation estimate for the smoothed sum are still to be checked.
+explicit endpoint and ramp-width factors.
+
+`PerronInversion.lean` now checks the normalized vertical integral of
+this kernel against each Dirichlet monomial `y^(-s)` on every positive
+vertical line. It equals exactly the difference of the two ramp cutoffs,
+including when an endpoint ratio is one. The unit-ratio case follows
+from dominated convergence and the pinned integrated Perron formula.
+The exchange with the full von Mangoldt series and the higher-frequency
+cancellation estimate remain to be checked.
 
 ## Reproduce
 
@@ -43,8 +50,9 @@ lake env python3 research/strong-pnt/check.py
 ```
 
 The script downloads and checksum-checks the two pinned upstream archives,
-builds the local Abel reduction and the import closure of `StrongPNT`
-against the repository's pinned Mathlib, then checks the local theorem and asserts its exact axiom list. It writes
+builds the local Abel reduction and the pinned import closures of
+`PerronFormula` and `StrongPNT` against the repository's pinned Mathlib,
+then checks the local theorems and asserts their exact axiom lists. It writes
 upstream build artifacts to a temporary directory, not the repository.
 The final declaration uses only `propext`, `Classical.choice`, and `Quot.sound`.
 

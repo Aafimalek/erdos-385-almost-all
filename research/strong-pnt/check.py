@@ -82,6 +82,10 @@ with TemporaryDirectory(prefix="erdos-strong-pnt-") as tmp:
         subprocess.run(["lean", "-DwarningAsError=true", "-o", str(out / (name + ".olean")),
                         name + ".lean"], cwd=src, env=env, check=True)
 
+    build("PrimeNumberTheoremAnd.PerronFormula")
+    subprocess.run(["lean", "-DwarningAsError=true", "research/strong-pnt/PerronInversion.lean"],
+                   cwd=root, env=env, check=True)
+
     build("PrimeNumberTheoremAnd.StrongPNT")
     subprocess.run(["lean", "-DwarningAsError=true", "research/strong-pnt/SqrtOneInput.lean"],
                    cwd=root, env=env, check=True)
