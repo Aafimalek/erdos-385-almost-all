@@ -5,6 +5,7 @@ public import Mathlib.NumberTheory.Chebyshev
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 public import Mathlib.Analysis.Complex.RealDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.Tactic
 
 /-!
@@ -412,6 +413,201 @@ theorem norm_prime_sum_le_on_log_band {t a b K C : ℝ} (B : ℕ)
   linarith [show (2 + K + (2 + 3 * K) * C * K) / L ^ 4 =
     2 / L ^ 4 + K / L ^ 4 + (2 + 3 * K) * C * K / L ^ 4 by ring]
 
+
+private theorem prefix_eq (f : ℕ → ℂ) (a x : ℝ) :
+    (∑ k ∈ Finset.Icc 0 ⌊x⌋₊, if ⌊a⌋₊ < k then f k else 0) =
+      ∑ k ∈ Finset.Ioc ⌊a⌋₊ ⌊x⌋₊, f k := by
+  rw [← Finset.sum_filter]
+  congr 1
+  ext k
+  simp only [mem_filter, Finset.mem_Icc, Finset.mem_Ioc, Nat.zero_le, true_and]
+  exact and_comm
+
+/-- Uniform control on all prefixes with log-weighted coefficients gives
+control of the unweighted prime polynomial, gaining a factor of log. -/
+theorem norm_prime_sum_le_of_weighted_prefix {t a b E : ℝ}
+    (ha : 1 < a) (hab : a ≤ b) (hb : b ≤ 2 * a) (hl : 1 ≤ Real.log a)
+    (hE : 0 ≤ E)
+    (hprefix : ∀ x ∈ Set.Icc a b,
+      ‖∑ p ∈ (Finset.Ioc ⌊a⌋₊ ⌊x⌋₊).filter Nat.Prime,
+          (Real.log p : ℂ) * (phase t p / (p : ℂ))‖ ≤ E) :
+    ‖∑ p ∈ (Finset.Ioc ⌊a⌋₊ ⌊b⌋₊).filter Nat.Prime,
+        phase t p / (p : ℂ)‖ ≤ 2 * E / Real.log a := by
+  let f (k : ℕ) : ℂ := if k.Prime then (Real.log k : ℂ) * (phase t k / (k : ℂ)) else 0
+  let g (k : ℕ) : ℂ := if ⌊a⌋₊ < k then f k else 0
+  let S (x : ℝ) : ℂ := ∑ k ∈ Finset.Ioc ⌊a⌋₊ ⌊x⌋₊, f k
+  have ha0 : 0 < a := by linarith
+  have hl0 : 0 < Real.log a := by linarith
+  have hD : ∀ x ∈ Set.Icc a b, HasDerivAt scale (dscale x) x :=
+    fun x hx => scale_hasDerivAt (ha.trans_le hx.1)
+  have hint : IntegrableOn (deriv scale) (Set.Icc a b) := by
+    have hx : ∀ x ∈ Set.Icc a b, 0 < x := fun x hx => ha0.trans_le hx.1
+    have hc : ContinuousOn dscale (Set.Icc a b) :=
+      Complex.continuous_ofReal.comp_continuousOn
+        ((continuousOn_id.mul ((Real.continuousOn_log.mono
+          (fun x hx' => (hx x hx').ne')).pow 2)).inv₀
+            (fun x hx' => mul_ne_zero (hx x hx').ne'
+              (pow_ne_zero _ (Real.log_pos (ha.trans_le hx'.1)).ne'))).neg
+    exact hc.integrableOn_Icc.congr_fun (fun x hx => (hD x hx).deriv.symm) measurableSet_Icc
+  have hAb := sum_mul_eq_sub_sub_integral_mul g ha0.le hab
+    (fun x hx => (hD x hx).differentiableAt) hint
+  have hS (x : ℝ) : (∑ k ∈ Finset.Icc 0 ⌊x⌋₊, g k) = S x := prefix_eq f a x
+  simp only [hS, S, Finset.Ioc_eq_empty_of_le le_rfl, sum_empty, mul_zero, sub_zero] at hAb
+  have he : (∫ x in Set.Ioc a b, deriv scale x * S x) =
+      ∫ x in Set.Ioc a b, dscale x * S x := by
+    apply setIntegral_congr_fun measurableSet_Ioc
+    intro x hx
+    change deriv scale x * _ = dscale x * _
+    rw [(hD x ⟨hx.1.le, hx.2⟩).deriv]
+  have hleft : (∑ k ∈ Finset.Ioc ⌊a⌋₊ ⌊b⌋₊, scale (k : ℝ) * g k) =
+      ∑ p ∈ (Finset.Ioc ⌊a⌋₊ ⌊b⌋₊).filter Nat.Prime, phase t p / (p : ℂ) := by
+    rw [Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro k hk
+    simp only [g, ite_eq_left (Finset.mem_Ioc.mp hk).1, f]
+    split_ifs with hp
+    · have hlog : (Real.log k : ℂ) ≠ 0 := by
+        exact_mod_cast (Real.log_pos (by exact_mod_cast hp.one_lt : 1 < (k : ℝ))).ne'
+      rw [scale, Complex.ofReal_inv, ← mul_assoc, inv_mul_cancel₀ hlog, one_mul]
+    · rw [mul_zero]
+  have hSle (x : ℝ) (hx : x ∈ Set.Icc a b) : ‖S x‖ ≤ E := by
+    simpa only [Finset.sum_filter, S, f] using hprefix x hx
+  change _ = scale b * S b - _ at hAb
+  rw [he, hleft] at hAb
+  rw [hAb, ← intervalIntegral.integral_of_le hab]
+  have hterm : ‖scale b * S b‖ ≤ (Real.log a)⁻¹ * E := by
+    rw [norm_mul, norm_scale (ha.trans_le hab)]
+    exact mul_le_mul (inv_anti₀ hl0 (Real.log_le_log ha0 hab))
+      (hSle b ⟨hab, le_rfl⟩) (norm_nonneg _) (by positivity)
+  have hI : ‖∫ x in a..b, dscale x * S x‖ ≤
+      ((a * Real.log a ^ 2)⁻¹ * E) * (b - a) := by
+    rw [← abs_of_nonneg (sub_nonneg.mpr hab)]
+    apply intervalIntegral.norm_integral_le_of_norm_le_const
+    intro x hx
+    rw [uIoc_of_le hab] at hx
+    have hax := hx.1.le
+    have hlog := Real.log_le_log ha0 hax
+    have hbound := inv_anti₀ (show 0 < a * Real.log a ^ 2 by positivity)
+      (mul_le_mul hax (pow_le_pow_left₀ hl0.le hlog 2) (by positivity)
+        (ha0.le.trans hax))
+    rw [norm_mul, norm_dscale (ha.trans_le hax)]
+    exact mul_le_mul hbound (hSle x ⟨hax, hx.2⟩) (norm_nonneg _) (by positivity)
+  have hI' : ((a * Real.log a ^ 2)⁻¹ * E) * (b - a) ≤ (Real.log a)⁻¹ * E := by
+    calc
+      _ ≤ ((a * Real.log a ^ 2)⁻¹ * E) * a :=
+        mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+      _ = (Real.log a ^ 2)⁻¹ * E := by field_simp
+      _ ≤ _ := mul_le_mul_of_nonneg_right (inv_anti₀ hl0 (by nlinarith [sq_nonneg (Real.log a - 1)])) hE
+  exact (norm_sub_le _ _).trans ((add_le_add hterm (hI.trans hI')).trans_eq (by ring))
+
+
+/-- Normalized von Mangoldt sum on the half-open interval `(a,x]`. -/
+def mangoldtPrefix (t a x : ℝ) : ℂ :=
+  ∑ n ∈ Finset.Ioc ⌊a⌋₊ ⌊x⌋₊,
+    (ArithmeticFunction.vonMangoldt n : ℂ) * (phase t n / (n : ℂ))
+
+/-- Removing nonprimes costs at most the Chebyshev prime-power tail
+divided by the left endpoint, uniformly in the frequency. -/
+theorem norm_weighted_prime_prefix_le {t a x : ℝ} (ha : 0 < a) :
+    ‖∑ p ∈ (Finset.Ioc ⌊a⌋₊ ⌊x⌋₊).filter Nat.Prime,
+      (Real.log p : ℂ) * (phase t p / (p : ℂ))‖ ≤
+        ‖mangoldtPrefix t a x‖ + (Chebyshev.psi x - Chebyshev.theta x) / a := by
+  let f (n : ℕ) : ℂ := (ArithmeticFunction.vonMangoldt n : ℂ) * (phase t n / (n : ℂ))
+  let S := Finset.Ioc ⌊a⌋₊ ⌊x⌋₊
+  have hsplit : (∑ p ∈ S.filter Nat.Prime, (Real.log p : ℂ) * (phase t p / (p : ℂ))) =
+      mangoldtPrefix t a x - ∑ n ∈ S.filter (fun n => ¬n.Prime), f n := by
+    rw [eq_sub_iff_add_eq]
+    change _ + _ = ∑ n ∈ S, f n
+    rw [← Finset.sum_filter_add_sum_filter_not S Nat.Prime]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro n hn
+    dsimp only [f]
+    rw [ArithmeticFunction.vonMangoldt_apply_prime (mem_filter.mp hn).2]
+  rw [hsplit]
+  apply (norm_sub_le _ _).trans
+  apply add_le_add_right
+  have hterm (n : ℕ) (hn : n ∈ S.filter (fun n => ¬n.Prime)) :
+      ‖f n‖ ≤ ArithmeticFunction.vonMangoldt n / a := by
+    have han : a < (n : ℝ) := (Nat.floor_lt ha.le).mp (Finset.mem_Ioc.mp (mem_filter.mp hn).1).1
+    simp only [f, norm_mul, norm_div, norm_phase, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_nonneg (ArithmeticFunction.vonMangoldt_nonneg : 0 ≤ ArithmeticFunction.vonMangoldt n),
+      Complex.norm_natCast, one_div]
+    rw [div_eq_mul_inv]
+    exact mul_le_mul_of_nonneg_left (inv_anti₀ ha han.le)
+      ArithmeticFunction.vonMangoldt_nonneg
+  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum hterm).trans ?_)
+  rw [← Finset.sum_div, Chebyshev.psi_sub_theta_eq_sum_not_prime]
+  apply div_le_div_of_nonneg_right _ ha.le
+  refine Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun _ _ _ =>
+    ArithmeticFunction.vonMangoldt_nonneg)
+  intro n hn
+  obtain ⟨hn, hnP⟩ := mem_filter.mp hn
+  obtain ⟨hnl, hnr⟩ := Finset.mem_Ioc.mp hn
+  exact mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨by omega, hnr⟩, hnP⟩
+
+/-- The power tail is negligible on dyadic intervals, so log-cubed
+bounds for these normalized Mangoldt prefixes imply a log-four bound
+for the desired prime polynomial. No restriction on the frequency
+is needed in this transfer itself. -/
+theorem eventually_norm_prime_sum_le_of_mangoldt_prefix :
+    ∃ D : ℝ, 0 ≤ D ∧ ∀ᶠ a : ℝ in Filter.atTop, ∀ b t C : ℝ,
+      a ≤ b → b ≤ 2 * a → 0 ≤ C →
+      (∀ x ∈ Set.Icc a b, ‖mangoldtPrefix t a x‖ ≤ C / Real.log a ^ 3) →
+      ‖∑ p ∈ (Finset.Ioc ⌊a⌋₊ ⌊b⌋₊).filter Nat.Prime, phase t p / (p : ℂ)‖ ≤
+        2 * (C + D) / Real.log a ^ 4 := by
+  obtain ⟨K, hK⟩ := Chebyshev.psi_sub_theta_le_mul_sqrt
+  let D := 2 * max K 0
+  refine ⟨D, by dsimp [D]; positivity, ?_⟩
+  have hsmall : ∀ᶠ a : ℝ in Filter.atTop, Real.log a ^ 3 ≤ √a := by
+    have h := (isLittleO_log_rpow_rpow_atTop (3 : ℝ)
+      (show 0 < (1 / 2 : ℝ) by norm_num)).bound (show (0 : ℝ) < 1 by norm_num)
+    filter_upwards [h, Filter.eventually_ge_atTop (1 : ℝ)] with a ha ha1
+    simp only [one_mul] at ha
+    rw [Real.sqrt_eq_rpow]
+    have hl : 0 ≤ Real.log a := Real.log_nonneg ha1
+    have hh : Real.log a ^ (3 : ℝ) = Real.log a ^ (3 : ℕ) := by
+      exact_mod_cast Real.rpow_natCast (Real.log a) 3
+    rw [hh, Real.norm_of_nonneg (pow_nonneg hl _),
+      Real.norm_of_nonneg (Real.rpow_nonneg (by linarith : 0 ≤ a) _)] at ha
+    exact ha
+  have hlog : ∀ᶠ a : ℝ in Filter.atTop, 1 ≤ Real.log a :=
+    (Filter.tendsto_atTop.1 Real.tendsto_log_atTop) _
+  filter_upwards [hsmall, hlog, Filter.eventually_ge_atTop (2 : ℝ)] with a hsmall hl ha2
+  intro b t C hab hb hC hprefix
+  have ha : 1 < a := by linarith
+  have ha0 : 0 < a := by linarith
+  have hl0 : 0 < Real.log a := by linarith
+  have hD : 0 ≤ D := by dsimp [D]; positivity
+  have hs (x : ℝ) (hx : x ∈ Set.Icc a b) : √x ≤ 2 * √a := by
+    have hh : x ≤ 4 * a := by linarith [hx.2]
+    calc
+      _ ≤ √(4 * a) := Real.sqrt_le_sqrt hh
+      _ = _ := by rw [Real.sqrt_mul (by norm_num : 0 ≤ (4 : ℝ))]; norm_num
+  have htail (x : ℝ) (hx : x ∈ Set.Icc a b) :
+      (Chebyshev.psi x - Chebyshev.theta x) / a ≤ D / Real.log a ^ 3 := by
+    have hh : Chebyshev.psi x - Chebyshev.theta x ≤ D * √a := by
+      refine (hK x).trans ?_
+      calc
+        _ ≤ max K 0 * √x := mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.sqrt_nonneg _)
+        _ ≤ max K 0 * (2 * √a) := mul_le_mul_of_nonneg_left (hs x hx) (le_max_right _ _)
+        _ = _ := by dsimp [D]; ring
+    calc
+      _ ≤ D * √a / a := div_le_div_of_nonneg_right hh ha0.le
+      _ = D / √a := by
+        have hsa := Real.sq_sqrt ha0.le
+        have hpos := Real.sqrt_pos.2 ha0
+        field_simp
+        nlinarith
+      _ ≤ _ := div_le_div_of_nonneg_left hD (by positivity) hsmall
+  have hp (x : ℝ) (hx : x ∈ Set.Icc a b) :
+      ‖∑ p ∈ (Finset.Ioc ⌊a⌋₊ ⌊x⌋₊).filter Nat.Prime,
+        (Real.log p : ℂ) * (phase t p / (p : ℂ))‖ ≤ (C + D) / Real.log a ^ 3 := by
+    rw [add_div]
+    exact (norm_weighted_prime_prefix_le ha0).trans (add_le_add (hprefix x hx) (htail x hx))
+  refine (norm_prime_sum_le_of_weighted_prefix ha hab hb hl (div_nonneg (add_nonneg hC hD) (by positivity)) hp).trans_eq ?_
+  field_simp
+
 end Erdos430Sqrt.PrimeAbel
 
 #print axioms Erdos430Sqrt.PrimeAbel.prime_sum_eq_theta_abel
@@ -425,3 +621,8 @@ end Erdos430Sqrt.PrimeAbel
 #print axioms Erdos430Sqrt.PrimeAbel.norm_prime_sum_le_of_theta_error
 
 #print axioms Erdos430Sqrt.PrimeAbel.norm_prime_sum_le_on_log_band
+
+#print axioms Erdos430Sqrt.PrimeAbel.norm_prime_sum_le_of_weighted_prefix
+
+#print axioms Erdos430Sqrt.PrimeAbel.norm_weighted_prime_prefix_le
+#print axioms Erdos430Sqrt.PrimeAbel.eventually_norm_prime_sum_le_of_mangoldt_prefix

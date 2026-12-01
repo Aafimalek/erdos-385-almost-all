@@ -25,6 +25,14 @@ theorem erdos_385.variants.lb_almost_all_of_high_band
   erdos_385.variants.lb_almost_all_of_theta_and_high_band
     (Erdos430Sqrt.thetaHyp_of_strongPsi StrongPNT) hH ε hε
 
+/-- Near-square-root surplus for almost all integers, conditional only on
+the exact higher-frequency normalized von Mangoldt prefix estimate. -/
+theorem erdos_385.variants.lb_almost_all_of_mangoldt_high_band
+    (hM : Erdos430Sqrt.MangoldtHighBandHyp) (ε : ℝ) (hε : 0 < ε) :
+    {n : ℕ | (F n : ℝ) < n + (1 - ε) * √n}.HasDensity 0 :=
+  erdos_385.variants.lb_almost_all_of_high_band
+    (Erdos430Sqrt.primeHighBandHyp_of_mangoldt hM) ε hε
+
 end Erdos385
 
 /-- info: 'StrongPNT' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -37,3 +45,9 @@ end Erdos385
 /-- info: 'Erdos385.erdos_385.variants.lb_almost_all_of_high_band' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Erdos385.erdos_385.variants.lb_almost_all_of_high_band
+
+/-- info: 'Erdos385.erdos_385.variants.lb_almost_all_of_mangoldt_high_band' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Erdos385.erdos_385.variants.lb_almost_all_of_mangoldt_high_band

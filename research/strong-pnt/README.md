@@ -12,6 +12,14 @@ Erdős prime polynomial. The lower band
 The unformalized input is the bound of size `O((log Y)^-4)` for
 `(log Y)^6 < |w| ≤ (log Y)^2 / θs ε Y`.
 
+For a contour-integral approach, the same conclusion is also available as
+`lb_almost_all_of_mangoldt_high_band`. It suffices to bound every normalized
+prefix sum of `Λ(n) n^(-1-it)` on the relevant half-open interval by
+`O((log a)^-3)`, where `a` is the left endpoint and `t = 2πw`. Lean checks
+that deleting prime powers costs at most `(ψ(x) - θ(x))/a`; a second
+partial summation with the weight `1 / log x` gains a factor of log.
+The prefix bound itself is not proved here.
+
 ## Reproduce
 
 From the repository root (Lean via the pinned `lean-toolchain`, Python 3.12+
