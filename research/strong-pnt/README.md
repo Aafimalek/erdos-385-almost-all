@@ -54,6 +54,13 @@ formalized by this file. The same file checks a uniform bound
 `1/σ + C` on the entire right line `1+σ+it` for sufficiently small
 positive `σ`, using the residue at one and absolute convergence.
 
+`PerronTails.lean` verifies an explicit error bound for truncating the
+right-line integral. With `σ=1/log a`, ramp width `(log a)^(-3)`,
+and height `H≥(log a)^7`, the error is at most
+`60 exp(1)/(log a)^3` for sufficiently large `a`, uniformly on the
+dyadic endpoint interval and in the shift. Bounding the finite
+contour after shifting it left is a separate step.
+
 ## Reproduce
 
 From the repository root (Lean via the pinned `lean-toolchain`, Python 3.12+
