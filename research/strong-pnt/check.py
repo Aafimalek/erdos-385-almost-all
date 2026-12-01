@@ -93,7 +93,9 @@ with TemporaryDirectory(prefix="erdos-strong-pnt-") as tmp:
                     "ZetaDisk.lean"], cwd=root / "research" / "strong-pnt", env=env, check=True)
     subprocess.run(["lean", "-DwarningAsError=true", "-o", str(out / "PerronTails.olean"),
                     "PerronTails.lean"], cwd=root / "research" / "strong-pnt", env=env, check=True)
-    subprocess.run(["lean", "-DwarningAsError=true", "research/strong-pnt/PerronRectangle.lean"],
-                   cwd=root, env=env, check=True)
-    subprocess.run(["lean", "-DwarningAsError=true", "research/strong-pnt/SqrtOneInput.lean"],
+    src = root / "research" / "strong-pnt"
+    for name in ("PerronRectangle", "SqrtOneInput", "PerronFixedStrip"):
+        subprocess.run(["lean", "-DwarningAsError=true", "-o", str(out / (name + ".olean")),
+                        name + ".lean"], cwd=src, env=env, check=True)
+    subprocess.run(["lean", "-DwarningAsError=true", "research/strong-pnt/SqrtFixedStrip.lean"],
                    cwd=root, env=env, check=True)

@@ -65,8 +65,12 @@ left and both horizontal integrals, and combines it with the truncation
 bound. Its strongest estimate needs zeta nonvanishing in an enlarged
 box; it proves the required bound for the logarithmic derivative on the
 contour from that hypothesis, rather than assuming both separately.
-An audited uniform zero-free region and asymptotic parameter bounds
-are still needed for the upper frequencies.
+`PerronFixedStrip.lean` instantiates the contour parameters and undoes the
+smoothing. `SqrtFixedStrip.lean` checks the exact frequency cap and composes
+the estimates into `lb_almost_all_of_fixed_strip`. The sole remaining
+nonstandard mathematical premise is zeta nonvanishing for
+`Re(s) ≥ 15/16` at all sufficiently large `|Im(s)|`. This module
+does not prove that premise or the original all-large-integers claims.
 
 The direct Abel estimate also covers the intermediate frequencies through
 `|2πw| = (log a)^7`, using the existing Chebyshev error. The theorem
