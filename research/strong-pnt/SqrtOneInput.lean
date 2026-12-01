@@ -33,6 +33,16 @@ theorem erdos_385.variants.lb_almost_all_of_mangoldt_high_band
   erdos_385.variants.lb_almost_all_of_high_band
     (Erdos430Sqrt.primeHighBandHyp_of_mangoldt hM) ε hε
 
+/-- The near-square-root density theorem needs only the Mangoldt prefixes
+strictly above the seventh logarithmic power in the actual frequency variable. -/
+theorem erdos_385.variants.lb_almost_all_of_upper_mangoldt
+    (hM : Erdos430Sqrt.MangoldtBandOn (fun a t => Real.log a ^ 7 < |t|))
+    (ε : ℝ) (hε : 0 < ε) :
+    {n : ℕ | (F n : ℝ) < n + (1 - ε) * √n}.HasDensity 0 :=
+  erdos_385.variants.lb_almost_all_of_high_band
+    (Erdos430Sqrt.primeHighBandHyp_of_theta_and_upper_mangoldt
+      (Erdos430Sqrt.thetaHyp_of_strongPsi StrongPNT) hM) ε hε
+
 end Erdos385
 
 /-- info: 'StrongPNT' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -51,3 +61,7 @@ end Erdos385
  Quot.sound] -/
 #guard_msgs in
 #print axioms Erdos385.erdos_385.variants.lb_almost_all_of_mangoldt_high_band
+
+/-- info: 'Erdos385.erdos_385.variants.lb_almost_all_of_upper_mangoldt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Erdos385.erdos_385.variants.lb_almost_all_of_upper_mangoldt

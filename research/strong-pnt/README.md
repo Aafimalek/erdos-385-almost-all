@@ -65,9 +65,14 @@ left and both horizontal integrals, and combines it with the truncation
 bound. Its strongest estimate needs zeta nonvanishing in an enlarged
 box; it proves the required bound for the logarithmic derivative on the
 contour from that hypothesis, rather than assuming both separately.
-An audited uniform zero-free region, asymptotic parameter bounds, and
-the intermediate-frequency range are still needed for the high-band
-estimate.
+An audited uniform zero-free region and asymptotic parameter bounds
+are still needed for the upper frequencies.
+
+The direct Abel estimate also covers the intermediate frequencies through
+`|2πw| = (log a)^7`, using the existing Chebyshev error. The theorem
+`lb_almost_all_of_upper_mangoldt` combines these estimates: only the
+Mangoldt prefixes strictly above that cutoff are now needed for the
+near-square-root almost-all result.
 
 ## Reproduce
 
