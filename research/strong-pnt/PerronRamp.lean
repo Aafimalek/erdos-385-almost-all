@@ -288,6 +288,92 @@ theorem norm_kernel_le {δ a b : ℝ} {s : ℂ}
     _ ≤ (3 * (a ^ s.re)) * 5 := mul_le_mul he1 he2 (norm_nonneg _) (by positivity)
     _ = _ := by ring
 
+/-- A Chebyshev bound on the transition interval controls the endpoint
+error without the additional log factor from the pointwise coefficient bound. -/
+theorem norm_smoothPrefix_sub_sharpPrefix_le_psi {δ x : ℝ} (t : ℝ)
+    (hδ : 0 < δ) (hx : 0 < x) :
+    ‖smoothPrefix t δ x - sharpPrefix t x‖ ≤
+      (Chebyshev.psi ((1 + δ) * x) - Chebyshev.psi x) / x := by
+  rw [smoothPrefix_sub_sharpPrefix t hδ hx]
+  let S := Ioc ⌊x⌋₊ ⌊(1 + δ) * x⌋₊
+  have hle : x ≤ (1 + δ) * x := by nlinarith [mul_pos hδ hx]
+  have hpsi : Chebyshev.psi ((1 + δ) * x) - Chebyshev.psi x =
+      ∑ n ∈ S, ArithmeticFunction.vonMangoldt n := by
+    unfold Chebyshev.psi
+    rw [← Ioc_union_Ioc_eq_Ioc (Nat.zero_le ⌊x⌋₊) (Nat.floor_le_floor hle),
+      sum_union (Ioc_disjoint_Ioc_of_le le_rfl)]
+    abel
+  have hpure (y : ℝ) : ‖PrimeAbel.phase t y‖ = 1 := by
+    simp [PrimeAbel.phase, Complex.norm_exp, Complex.mul_re, Complex.mul_im]
+  rw [hpsi, Finset.sum_div]
+  refine (norm_sum_le _ _).trans (sum_le_sum ?_)
+  intro n hn
+  have hxn : x < (n : ℝ) := (Nat.floor_lt hx.le).1 (mem_Ioc.mp hn).1
+  have hp : ‖PrimeAbel.phase t n‖ = 1 := hpure n
+  have hΛ : 0 ≤ ArithmeticFunction.vonMangoldt n := ArithmeticFunction.vonMangoldt_nonneg
+  simp only [coeff, norm_mul, norm_div, hp, Complex.norm_real, Real.norm_eq_abs,
+    abs_of_nonneg (cutoff_nonneg δ x n), abs_of_nonneg hΛ, Complex.norm_natCast]
+  calc
+    _ ≤ ArithmeticFunction.vonMangoldt n * (1 / (n : ℝ)) * 1 :=
+      mul_le_mul_of_nonneg_left (cutoff_le_one δ x n) (by positivity)
+    _ = ArithmeticFunction.vonMangoldt n / n := by ring
+    _ ≤ _ := div_le_div_of_nonneg_left hΛ hx hxn.le
+
+/-- Given a log-power error in the Chebyshev estimate, a log-cubed ramp
+already meets the required log-cubed error tolerance uniformly in frequency. -/
+theorem norm_cubed_ramp_error_of_psi {a b C : ℝ} (t : ℝ)
+    (ha : 1 < a) (hab : a ≤ b) (hb : b ≤ 2 * a) (hL : 1 ≤ Real.log a) (hC : 0 ≤ C)
+    (hψ : ∀ y ∈ Set.Icc a (4 * a),
+      |Chebyshev.psi y - y| ≤ C * y / Real.log y ^ 10) :
+    ‖(smoothPrefix t ((Real.log a ^ 3)⁻¹) b -
+        smoothPrefix t ((Real.log a ^ 3)⁻¹) a) - PrimeAbel.mangoldtPrefix t a b‖ ≤
+      (2 + 6 * C) / Real.log a ^ 3 := by
+  let L := Real.log a
+  let δ := (L ^ 3)⁻¹
+  have ha0 : 0 < a := by linarith
+  have hL0 : 0 < L := by dsimp [L]; linarith
+  have hL' : 1 ≤ L := hL
+  have hδ : 0 < δ := by dsimp [δ]; positivity
+  have hδ1 : δ ≤ 1 := by
+    simpa [δ] using inv_anti₀ (show (0 : ℝ) < 1 by norm_num) (one_le_pow₀ hL' (n := 3))
+  have he (x : ℝ) (hx : a ≤ x) (hx2 : x ≤ 2 * a) :
+      ‖smoothPrefix t δ x - sharpPrefix t x‖ ≤ (1 + 3 * C) / L ^ 3 := by
+    let y := (1 + δ) * x
+    have hx0 := ha0.trans_le hx
+    have hxy : x ≤ y := by dsimp [y]; nlinarith [mul_pos hδ hx0]
+    have hy2 : y ≤ 2 * x := by
+      dsimp [y]
+      exact mul_le_mul_of_nonneg_right (by linarith) hx0.le
+    have herr (z : ℝ) (hz : z ∈ Set.Icc a (4 * a)) :
+        |Chebyshev.psi z - z| ≤ C * z / L ^ 3 := by
+      refine (hψ z hz).trans ?_
+      have hlog : L ≤ Real.log z := Real.log_le_log ha0 hz.1
+      have hpow : L ^ 3 ≤ (Real.log z) ^ 10 := by
+        calc
+          _ ≤ (Real.log z) ^ 3 := pow_le_pow_left₀ hL0.le hlog 3
+          _ ≤ _ := pow_le_pow_right₀ (hL'.trans hlog) (by norm_num)
+      exact div_le_div_of_nonneg_left (mul_nonneg hC (ha0.le.trans hz.1)) (pow_pos hL0 _) hpow
+    have h1 := le_abs_self (Chebyshev.psi y - y)
+    have h2 := neg_le_abs (Chebyshev.psi x - x)
+    have hyerr := h1.trans (herr y ⟨hx.trans hxy, by linarith⟩)
+    have hxerr := h2.trans (herr x ⟨hx, by linarith⟩)
+    have hCy : C * y / L ^ 3 ≤ C * (2 * x) / L ^ 3 :=
+      div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hy2 hC) (by positivity)
+    have hψdiff : Chebyshev.psi y - Chebyshev.psi x ≤ (1 + 3 * C) * x / L ^ 3 := by
+      have hxy' : y - x = x / L ^ 3 := by dsimp [y, δ]; ring
+      linarith [show (1 + 3 * C) * x / L ^ 3 =
+        x / L ^ 3 + C * (2 * x) / L ^ 3 + C * x / L ^ 3 by ring]
+    refine (norm_smoothPrefix_sub_sharpPrefix_le_psi t hδ hx0).trans ?_
+    exact (div_le_div_of_nonneg_right hψdiff hx0.le).trans_eq (by field_simp)
+  rw [← sharpPrefix_sub_sharpPrefix t hab,
+    show (smoothPrefix t ((Real.log a ^ 3)⁻¹) b - smoothPrefix t ((Real.log a ^ 3)⁻¹) a) -
+        (sharpPrefix t b - sharpPrefix t a) =
+      (smoothPrefix t δ b - sharpPrefix t b) - (smoothPrefix t δ a - sharpPrefix t a) by
+        change (smoothPrefix t δ b - smoothPrefix t δ a) - _ = _
+        abel]
+  exact (norm_sub_le _ _).trans
+    ((add_le_add (he b hab hb) (he a le_rfl (by linarith))).trans_eq (by ring))
+
 end Erdos430Sqrt.PerronRamp
 
 #print axioms Erdos430Sqrt.PerronRamp.cutoff_eq_triangular
@@ -297,3 +383,4 @@ end Erdos430Sqrt.PerronRamp
 #print axioms Erdos430Sqrt.PerronRamp.kernel_eq_of_ne_zero
 #print axioms Erdos430Sqrt.PerronRamp.kernel_analyticAt
 #print axioms Erdos430Sqrt.PerronRamp.norm_kernel_le
+#print axioms Erdos430Sqrt.PerronRamp.norm_cubed_ramp_error_of_psi
