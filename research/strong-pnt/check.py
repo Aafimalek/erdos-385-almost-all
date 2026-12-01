@@ -89,5 +89,7 @@ with TemporaryDirectory(prefix="erdos-strong-pnt-") as tmp:
                    cwd=root, env=env, check=True)
 
     build("PrimeNumberTheoremAnd.StrongPNT")
+    subprocess.run(["lean", "-DwarningAsError=true", "research/strong-pnt/ZetaDisk.lean"],
+                   cwd=root, env=env, check=True)
     subprocess.run(["lean", "-DwarningAsError=true", "research/strong-pnt/SqrtOneInput.lean"],
                    cwd=root, env=env, check=True)

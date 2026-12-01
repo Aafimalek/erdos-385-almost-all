@@ -43,6 +43,17 @@ Its final theorem identifies the normalized integral of the kernel times
 two finite smoothed von Mangoldt prefixes. The contour estimate that
 would give higher-frequency cancellation remains open.
 
+`ZetaDisk.lean` checks a bound for the logarithmic derivative of zeta
+on a horizontal segment from `1−η` to `1+3η`, provided the disk about
+`1+η+it` of radius `3η` has no zeros. The explicit bound is
+`144 M / η`, where `M` bounds `log(7+2|t|)+log(1+1/η)`.
+The reciprocal estimate at the disk center follows from the Möbius
+Dirichlet series and the integral test. The disk's nonvanishing is
+a hypothesis here; the required uniform zero-free region is not
+formalized by this file. The same file checks a uniform bound
+`1/σ + C` on the entire right line `1+σ+it` for sufficiently small
+positive `σ`, using the residue at one and absolute convergence.
+
 ## Reproduce
 
 From the repository root (Lean via the pinned `lean-toolchain`, Python 3.12+
