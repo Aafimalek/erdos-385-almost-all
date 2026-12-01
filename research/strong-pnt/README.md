@@ -36,8 +36,12 @@ this kernel against each Dirichlet monomial `y^(-s)` on every positive
 vertical line. It equals exactly the difference of the two ramp cutoffs,
 including when an endpoint ratio is one. The unit-ratio case follows
 from dominated convergence and the pinned integrated Perron formula.
-The exchange with the full von Mangoldt series and the higher-frequency
-cancellation estimate remain to be checked.
+`PerronDirichlet.lean` checks absolute-integrability conditions for
+the full Dirichlet series and exchanges its sum with the integral.
+Its final theorem identifies the normalized integral of the kernel times
+`-ζ'/ζ(1+it+s)` on any positive vertical line with the difference of the
+two finite smoothed von Mangoldt prefixes. The contour estimate that
+would give higher-frequency cancellation remains open.
 
 ## Reproduce
 
