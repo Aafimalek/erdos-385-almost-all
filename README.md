@@ -52,9 +52,11 @@ lake comparator --config=comparator-sqrt-almost-all.json
 | `Erdos430Sqrt/` | The √n theorem from the three hypotheses (`Final.lean` has the main theorem) |
 | `formalization.yaml` | Metadata: sources, provenance, automation, review |
 
-## Prior work and novelty
+## Prior work and the formalization
 
-The problem page lists Problem 385 as open. Tao's 2024 post and its comments record that the $n$ with $F(n) \le n$ have density zero, since each is one more than a prime, and suggest that an almost-all version of the stronger questions should be within reach. We found no earlier proof of the statements above on the problem page, in the comments on Tao's post, or in a search of arXiv. Gafni and Tao ([arXiv:2508.06463](https://arxiv.org/abs/2508.06463)) proved a related almost-all result about rough numbers in prime gaps; it concerns a different question of Erdős and does not imply these statements. Novelty is not established beyond these searches. The informal proofs are in the [research note](https://github.com/Aafimalek/novel-discoveries/blob/main/erdos-385-430/paper/erdos-385-430.pdf), which has not been refereed.
+Tao's 2024 post and its discussion record the fixed-threshold case $T=0$. Gafni and Tao's [Lemma 2.1](https://arxiv.org/html/2508.06463v1#S2.Lem1), an auxiliary estimate in their work on rough numbers in prime gaps, also gives a route to both unconditional density statements above. Take $H=\lfloor(\log X)^{1/2}\rfloor$ and $z=\exp((\log X)^{1/4})$. The lemma leaves $O(X/(\log X)^{1/4})$ empty backward windows of length $H$ in a dyadic interval, up to endpoint adjustments. Another $O(XH/\log X)$ windows contain a prime. Each remaining window contains a composite $m<n$ with $p(m)\ge z$ and $n-m\le H$, giving $F(n)-n\ge z-H$. Summing over dyadic intervals proves the fixed-threshold result. For $T(X)=o(\log X)$ one can discard $n<\sqrt X$ and use the same estimate uniformly in the remaining intervals.
+
+The Lean proofs here take a separate route via a reduced-residue variance bound and prove the exact statements above. The auxiliary estimate of Gafni and Tao does not give the sharp square-root bound. The [research note](https://github.com/Aafimalek/novel-discoveries/blob/main/erdos-385-430/paper/erdos-385-430.pdf) has not been refereed. The [ongoing square-root formalization](research/strong-pnt) reduces that theorem to a single higher-frequency estimate, which remains an assumption on this branch.
 
 ## How this was made
 
