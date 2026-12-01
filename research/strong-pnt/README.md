@@ -58,8 +58,16 @@ positive `σ`, using the residue at one and absolute convergence.
 right-line integral. With `σ=1/log a`, ramp width `(log a)^(-3)`,
 and height `H≥(log a)^7`, the error is at most
 `60 exp(1)/(log a)^3` for sufficiently large `a`, uniformly on the
-dyadic endpoint interval and in the shift. Bounding the finite
-contour after shifting it left is a separate step.
+dyadic endpoint interval and in the shift.
+
+`PerronRectangle.lean` verifies the finite contour shift, including the
+left and both horizontal integrals, and combines it with the truncation
+bound. Its strongest estimate needs zeta nonvanishing in an enlarged
+box; it proves the required bound for the logarithmic derivative on the
+contour from that hypothesis, rather than assuming both separately.
+An audited uniform zero-free region, asymptotic parameter bounds, and
+the intermediate-frequency range are still needed for the high-band
+estimate.
 
 ## Reproduce
 

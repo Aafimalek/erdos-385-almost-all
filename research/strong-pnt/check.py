@@ -91,7 +91,9 @@ with TemporaryDirectory(prefix="erdos-strong-pnt-") as tmp:
     build("PrimeNumberTheoremAnd.StrongPNT")
     subprocess.run(["lean", "-DwarningAsError=true", "-o", str(out / "ZetaDisk.olean"),
                     "ZetaDisk.lean"], cwd=root / "research" / "strong-pnt", env=env, check=True)
-    subprocess.run(["lean", "-DwarningAsError=true", "research/strong-pnt/PerronTails.lean"],
+    subprocess.run(["lean", "-DwarningAsError=true", "-o", str(out / "PerronTails.olean"),
+                    "PerronTails.lean"], cwd=root / "research" / "strong-pnt", env=env, check=True)
+    subprocess.run(["lean", "-DwarningAsError=true", "research/strong-pnt/PerronRectangle.lean"],
                    cwd=root, env=env, check=True)
     subprocess.run(["lean", "-DwarningAsError=true", "research/strong-pnt/SqrtOneInput.lean"],
                    cwd=root, env=env, check=True)
