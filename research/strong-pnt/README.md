@@ -69,7 +69,7 @@ contour from that hypothesis, rather than assuming both separately.
 smoothing. `SqrtFixedStrip.lean` checks the exact frequency cap and composes
 the estimates into `lb_almost_all_of_fixed_strip`. The sole remaining
 nonstandard mathematical premise is zeta nonvanishing for
-`Re(s) ≥ 15/16` at all sufficiently large `|Im(s)|`. This module
+`Re(s) ≥ 63/64` at all sufficiently large `|Im(s)|`. This module
 does not prove that premise or the original all-large-integers claims.
 
 The direct Abel estimate also covers the intermediate frequencies through
