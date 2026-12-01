@@ -20,6 +20,18 @@ that deleting prime powers costs at most `(ψ(x) - θ(x))/a`; a second
 partial summation with the weight `1 / log x` gains a factor of log.
 The prefix bound itself is not proved here.
 
+## Checked contour preparation
+
+`PerronRamp.lean` writes a linear smoothing cutoff as the difference of two
+triangular weights used in integrated Perron inversion. At ramp width
+`(log a)^(-6)`, replacing the exact Mangoldt interval sum by the difference
+of smoothed endpoint sums costs at most `12 / (log a)^5` for sufficiently
+large `a`, uniformly in frequency and in `a ≤ b ≤ 2a`. The two-endpoint
+kernel has a removable singularity at zero. Lean checks its extension
+is analytic off −1 and that its norm has a quadratic decay bound with
+explicit endpoint and ramp-width factors. The contour identity and the
+cancellation estimate for the smoothed sum are still to be checked.
+
 ## Reproduce
 
 From the repository root (Lean via the pinned `lean-toolchain`, Python 3.12+

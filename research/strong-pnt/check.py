@@ -76,7 +76,7 @@ with TemporaryDirectory(prefix="erdos-strong-pnt-") as tmp:
                        cwd=src, env=env, check=True)
         built.add(module)
 
-    for name in ("PrimeAbel", "PrimeBandReduction"):
+    for name in ("PrimeAbel", "PerronRamp", "PrimeBandReduction"):
         src = root / "research" / "strong-pnt"
         out.mkdir(parents=True, exist_ok=True)
         subprocess.run(["lean", "-DwarningAsError=true", "-o", str(out / (name + ".olean")),
