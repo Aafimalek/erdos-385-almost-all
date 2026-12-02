@@ -1,0 +1,8 @@
+# Erdős #385 / #430: square-root bound for almost all integers
+The exact theorem passed strict Lean checking from pinned sources, with only the three standard axioms. See `AUDIT.md`.
+
+The target is the theorem `Erdos385.erdos_385.variants.lb_almost_all_unconditional`: for each positive real epsilon, the set of n with F(n) below n+(1-epsilon)sqrt(n) has density zero. This does not prove the original assertions for every sufficiently large n, or the stronger quantitative estimate in the paper.
+
+The bundled original Erdős sources in `base/` (or the surrounding repository when checked out via GitHub) are based on commit `18b3970887bd34ff6eecb142c39e40544cf51792`. Use Lean 4.36.0 at commit `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`. The Lake manifests pin Mathlib `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`. Run `bash replay.sh` from a fresh writable extraction (Bash, curl, Python 3.12+, GNU tar and SHA-256 tools, Git, Lean, and network access to pinned GitHub sources and Mathlib's cache). This can be a long build. To use previously downloaded exact archives, set `ARCHIVE_DIR` to the directory containing them; all hashes are checked. Use `bash replay.sh prepare` to check and unpack the external source before starting Lean.
+
+The wrapper retains the StrongPNT and Perron objects and the newest SqrtFixedStrip object for the later audit. It builds the Dedekind result from the pinned newer source, not a weaker historical registry challenge. It checks the rational-index identity and complex-continuation bridge, then checks the exact composed theorem. Both terminal axiom guards require only propext, Classical.choice and Quot.sound. See THIRD-PARTY-NOTICES.md for source credits and license boundaries.
